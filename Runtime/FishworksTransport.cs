@@ -142,6 +142,41 @@ namespace Fishworks
             set => _connectingTimeoutSeconds = Math.Max(0, value);
         }
         /// <summary>
+        /// The send rate Steam never drops below on a link, in bytes per second, or <see cref="UnsetSendSetting"/> for Steam's 256 KiB a second.
+        /// </summary>
+        /// <remarks>
+        /// A <see cref="FishworksAddressing.SteamId"/> link sends at this floor in both directions rather than climbing towards
+        /// <see cref="SendRateMaximumBytesPerSecond"/>, so it sets how fast a scene load or other large reliable data leaves there; an
+        /// address link climbs on its own. A higher floor on a listen server is paid per client from the host's upload. Applied to links
+        /// opened after it is set.
+        /// </remarks>
+        public uint SendRateMinimumBytesPerSecond
+        {
+            get => _sendRateMinimumBytesPerSecond;
+            set => _sendRateMinimumBytesPerSecond = value;
+        }
+        /// <summary>
+        /// The send rate Steam never rises above on a link, in bytes per second, or <see cref="UnsetSendSetting"/> for Steam's 256 KiB a second.
+        /// </summary>
+        /// <remarks>Steam estimates each link's rate between the minimum and this. Applied to links opened after it is set.</remarks>
+        public uint SendRateMaximumBytesPerSecond
+        {
+            get => _sendRateMaximumBytesPerSecond;
+            set => _sendRateMaximumBytesPerSecond = value;
+        }
+        /// <summary>
+        /// The most bytes Steam holds queued on a link before it refuses a send, or <see cref="UnsetSendSetting"/> for Steam's 512 KiB.
+        /// </summary>
+        /// <remarks>
+        /// Reliable packets that would overfill it wait in the transport until Steam has room, so a larger buffer only lets a burst leave
+        /// sooner; unreliable ones that would overfill it are dropped. Applied to links opened after it is set.
+        /// </remarks>
+        public uint SendBufferSizeBytes
+        {
+            get => _sendBufferSizeBytes;
+            set => _sendBufferSizeBytes = value;
+        }
+        /// <summary>
         /// True to have the server tell every client the SteamID of every other client once FishNet authenticates it, read from <see cref="SharedSteamIds"/>.
         /// </summary>
         /// <remarks>
@@ -213,6 +248,14 @@ namespace Fishworks
         /// </summary>
         public const ushort DefaultPort = 27015;
         /// <summary>
+        /// The value of a send setting that keeps Steam's own.
+        /// </summary>
+        public const uint UnsetSendSetting = 0;
+        /// <summary>
+        /// The send buffer Steam gives a link when <see cref="SendBufferSizeBytes"/> is <see cref="UnsetSendSetting"/>, in bytes.
+        /// </summary>
+        internal const int DefaultSendBufferBytes = 512 * 1024;
+        /// <summary>
         /// How the server is reached and listens.
         /// </summary>
         [SerializeField]
@@ -266,6 +309,30 @@ namespace Fishworks
         [SerializeField]
         [Tooltip("How long a peer waits without hearing from the other side before the link drops, in seconds. Steam keeps links alive on its own thread, so a game hitch does not trip it. Zero keeps Steam's value.")]
         private int _idleTimeoutSeconds = 15;
+        /// <summary>
+        /// The send rate Steam never drops below on a link, in bytes per second.
+        /// </summary>
+        /// <remarks>
+        /// Steam's 256 KiB a second, since a higher floor per client would oversubscribe a listen server's home upload when several
+        /// clients join at once.
+        /// </remarks>
+        [SerializeField]
+        [Tooltip("The rate Steam never sends slower than on a link. Steam ID links stay at it, so raise it when they carry large reliable data such as scene loads. Zero keeps Steam's default, 256 KiB/s.")]
+        private uint _sendRateMinimumBytesPerSecond = 256 * 1024;
+        /// <summary>
+        /// The send rate Steam never rises above on a link, in bytes per second.
+        /// </summary>
+        /// <remarks>4 MiB a second rather than Steam's 256 KiB, so an address link on a good connection can carry a large burst quickly.</remarks>
+        [SerializeField]
+        [Tooltip("The rate Steam never sends faster than on a link. Zero keeps Steam's default, 256 KiB/s.")]
+        private uint _sendRateMaximumBytesPerSecond = 4 * 1024 * 1024;
+        /// <summary>
+        /// The most bytes Steam holds queued on a link before it refuses a send.
+        /// </summary>
+        /// <remarks>2 MiB rather than Steam's 512 KiB, so a large burst can be handed to Steam in fewer ticks.</remarks>
+        [SerializeField]
+        [Tooltip("The data Steam may hold queued per link. Reliable packets past it wait in the transport; unreliable ones are dropped. Zero keeps Steam's default, 512 KiB.")]
+        private uint _sendBufferSizeBytes = 2 * 1024 * 1024;
         /// <summary>
         /// True to run the server on Steam's game server interface rather than the logged-in user's.
         /// </summary>

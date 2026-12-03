@@ -1,5 +1,8 @@
 # Changelog
 
+## Fishworks 0.5.0
+- `SendRateMinimumBytesPerSecond`, `SendRateMaximumBytesPerSecond` and `SendBufferSizeBytes` set Steam's send rate floor and ceiling and its send buffer on each link, by default 256 KiB a second, 4 MiB a second and 2 MiB. A Steam ID link sends at the floor rather than climbing towards the ceiling, so raise it where Steam ID links carry scene loads or other large reliable data.
+
 ## Fishworks 0.4.0
 - `Addressing` chooses how a server is reached: by Steam ID (the default), by IP Address, or by a Steam Fake IP that hides the server's real address behind Valve's relay. `RemoteAddress` and `BindAddress` carry the address, IPv4 and IPv6, and `SetClientAddress` follows the chosen addressing.
 - `FakeAddress` holds the fake address Steam granted a Fake IP server, and `FakeAddressChanged` is raised when it is granted and when the server stops.

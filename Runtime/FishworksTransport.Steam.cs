@@ -351,8 +351,23 @@ namespace Fishworks
             if (_relayOnlyEnabled && _addressing is FishworksAddressing.SteamId)
                 options.Add(CreateInt32Option(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable, Constants.k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_Disable));
 
+            if (_sendRateMinimumBytesPerSecond is not UnsetSendSetting)
+                options.Add(CreateInt32Option(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendRateMin, (int)_sendRateMinimumBytesPerSecond));
+
+            if (_sendRateMaximumBytesPerSecond is not UnsetSendSetting)
+                options.Add(CreateInt32Option(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendRateMax, (int)_sendRateMaximumBytesPerSecond));
+
+            if (_sendBufferSizeBytes is not UnsetSendSetting)
+                options.Add(CreateInt32Option(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendBufferSize, (int)_sendBufferSizeBytes));
+
             return options.ToArray();
         }
+
+        /// <summary>
+        /// Gets the send buffer Steam gives each link opened with <see cref="CreateOptions"/>.
+        /// </summary>
+        /// <returns>The buffer, in bytes.</returns>
+        internal int GetSendBufferBytes() => _sendBufferSizeBytes is UnsetSendSetting ? DefaultSendBufferBytes : (int)_sendBufferSizeBytes;
 
         /// <summary>
         /// Gives a connection its reliable and unreliable lanes, so unreliable state never waits behind a reliable burst.

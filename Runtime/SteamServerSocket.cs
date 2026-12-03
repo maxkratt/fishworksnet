@@ -196,6 +196,7 @@ namespace Fishworks
 
             NetworkingInterface = steamNetworkingInterface;
             _sendBatch.NetworkingInterface = steamNetworkingInterface;
+            _sendBatch.SendBufferBytes = _transport.GetSendBufferBytes();
             _idPool.Reset();
 
             ListenSocket = CreateListenSocket(steamNetworkingInterface);
@@ -759,7 +760,7 @@ namespace Fishworks
 
                 _refusedSteamConnections.Add(steamConnection);
 
-                NetworkManager.LogError($"Steam refused a reliable message of [{refusedSend.PayloadBytes}] bytes: [{refusedSend.Result}]. The link is closed, because the peers can no longer agree.");
+                NetworkManager.LogError($"Steam refused a reliable message of [{refusedSend.PayloadBytes}] bytes: [{refusedSend.Result}]. The link is closed, because the peers can no longer agree. Raise [{nameof(FishworksTransport.SendBufferSizeBytes)}] above [{_sendBatch.SendBufferBytes}] bytes if the message was larger than that.");
             }
 
             refusedSends.Clear();

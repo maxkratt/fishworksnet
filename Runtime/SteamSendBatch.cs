@@ -32,9 +32,10 @@ namespace Fishworks
         /// </summary>
         public readonly List<RefusedSend> RefusedReliableSends = new();
         /// <summary>
-        /// The send buffer Steam gives every connection, in bytes, which queued reliable messages are measured against.
+        /// The send buffer Steam gives every connection of the socket, in bytes, which queued reliable messages are measured against.
         /// </summary>
-        public const int SendBufferBytes = 512 * 1024;
+        /// <remarks>Set by the socket from <see cref="FishworksTransport.GetSendBufferBytes"/> before it opens a link.</remarks>
+        public int SendBufferBytes = FishworksTransport.DefaultSendBufferBytes;
         /// <summary>
         /// The reliable messages each connection has waiting, in order, released at a flush as far as its send buffer has room.
         /// </summary>

@@ -357,7 +357,7 @@ namespace Fishworks
 
                 isLinkRefused = true;
 
-                NetworkManager.LogError($"Steam refused a reliable message of [{refusedSend.PayloadBytes}] bytes: [{refusedSend.Result}]. The link is closed, because the peers can no longer agree.");
+                NetworkManager.LogError($"Steam refused a reliable message of [{refusedSend.PayloadBytes}] bytes: [{refusedSend.Result}]. The link is closed, because the peers can no longer agree. Raise [{nameof(FishworksTransport.SendBufferSizeBytes)}] above [{_sendBatch.SendBufferBytes}] bytes if the message was larger than that.");
             }
 
             refusedSends.Clear();
@@ -583,6 +583,7 @@ namespace Fishworks
         private bool Dial()
         {
             SteamNetworkingConfigValue_t[] options = _transport.CreateOptions();
+            _sendBatch.SendBufferBytes = _transport.GetSendBufferBytes();
 
             if (_transport.Addressing is FishworksAddressing.SteamId)
             {
