@@ -1,5 +1,9 @@
 # Changelog
 
+## Fishworks 0.5.2
+- A send rate or send buffer setting above `int.MaxValue` is held at `int.MaxValue`. It used to turn negative, which switched off the wait for send room.
+- Unreliable sends take Steam's per-message framing out of the send room estimate, as reliable sends do.
+
 ## Fishworks 0.5.1
 - Steady traffic allocates no managed memory in the transport: a link's send buffer is read from Steam only when a reliable packet no longer fits what was left at the last reading. Captured over 2,000 frames of 8 reliable and 8 unreliable messages each way per tick, on Mono and IL2CPP builds.
 

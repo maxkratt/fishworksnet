@@ -72,9 +72,9 @@ namespace Fishworks
         /// </summary>
         private long[] _results = new long[SteamMessages.MaximumMessagesPerReceive];
         /// <summary>
-        /// The bytes Steam's reliable framing adds to each message in its queue, at most, counted when measuring a message against the room left.
+        /// The bytes Steam's framing adds to each message in its queue, at most, counted when measuring a message against the room left.
         /// </summary>
-        private const int ReliableHeaderAllowanceBytes = 16;
+        private const int HeaderAllowanceBytes = 16;
 
         /// <summary>
         /// Records that a connection has only the reliable lane, so its unreliable messages are staged on that lane.
@@ -169,7 +169,7 @@ namespace Fishworks
                 _sends.Add(stagedSend);
 
                 if (_sendRoomEstimates.TryGetValue(stagedSend.SteamConnection, out int roomBytes))
-                    _sendRoomEstimates[stagedSend.SteamConnection] = roomBytes - stagedSend.PayloadBytes;
+                    _sendRoomEstimates[stagedSend.SteamConnection] = roomBytes - stagedSend.PayloadBytes - HeaderAllowanceBytes;
             }
 
             _unreliableSends.Clear();
@@ -247,7 +247,7 @@ namespace Fishworks
         /// <param name="queuedReliableSends">The connection's queued reliable messages, of which there is at least one.</param>
         private void ReleaseQueuedReliableSends(HSteamNetConnection steamConnection, Queue<StagedSend> queuedReliableSends)
         {
-            int headCostBytes = queuedReliableSends.Peek().PayloadBytes + ReliableHeaderAllowanceBytes;
+            int headCostBytes = queuedReliableSends.Peek().PayloadBytes + HeaderAllowanceBytes;
 
             if (!_sendRoomEstimates.TryGetValue(steamConnection, out int budgetBytes) || headCostBytes > budgetBytes)
                 budgetBytes = GetSendBudgetBytes(steamConnection);
@@ -278,7 +278,7 @@ namespace Fishworks
             while (queuedReliableSends.Count > 0)
             {
                 StagedSend stagedSend = queuedReliableSends.Peek();
-                int costBytes = stagedSend.PayloadBytes + ReliableHeaderAllowanceBytes;
+                int costBytes = stagedSend.PayloadBytes + HeaderAllowanceBytes;
 
                 if (costBytes > budgetBytes && !isBufferEmpty)
                     break;

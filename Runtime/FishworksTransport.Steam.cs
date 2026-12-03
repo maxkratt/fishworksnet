@@ -352,13 +352,13 @@ namespace Fishworks
                 options.Add(CreateInt32Option(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable, Constants.k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_Disable));
 
             if (_sendRateMinimumBytesPerSecond is not UnsetSendSetting)
-                options.Add(CreateInt32Option(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendRateMin, (int)_sendRateMinimumBytesPerSecond));
+                options.Add(CreateInt32Option(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendRateMin, ToInt32Setting(_sendRateMinimumBytesPerSecond)));
 
             if (_sendRateMaximumBytesPerSecond is not UnsetSendSetting)
-                options.Add(CreateInt32Option(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendRateMax, (int)_sendRateMaximumBytesPerSecond));
+                options.Add(CreateInt32Option(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendRateMax, ToInt32Setting(_sendRateMaximumBytesPerSecond)));
 
             if (_sendBufferSizeBytes is not UnsetSendSetting)
-                options.Add(CreateInt32Option(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendBufferSize, (int)_sendBufferSizeBytes));
+                options.Add(CreateInt32Option(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_SendBufferSize, ToInt32Setting(_sendBufferSizeBytes)));
 
             return options.ToArray();
         }
@@ -367,7 +367,7 @@ namespace Fishworks
         /// Gets the send buffer Steam gives each link opened with <see cref="CreateOptions"/>.
         /// </summary>
         /// <returns>The buffer, in bytes.</returns>
-        internal int GetSendBufferBytes() => _sendBufferSizeBytes is UnsetSendSetting ? DefaultSendBufferBytes : (int)_sendBufferSizeBytes;
+        internal int GetSendBufferBytes() => _sendBufferSizeBytes is UnsetSendSetting ? DefaultSendBufferBytes : ToInt32Setting(_sendBufferSizeBytes);
 
         /// <summary>
         /// Gives a connection its reliable and unreliable lanes, so unreliable state never waits behind a reliable burst.
@@ -646,6 +646,13 @@ namespace Fishworks
                 m_val = new() { m_int32 = value }
             };
         }
+
+        /// <summary>
+        /// Converts a send setting to the integer Steam takes, holding a value past its range at the largest it can carry.
+        /// </summary>
+        /// <param name="value">The setting.</param>
+        /// <returns>The setting, at most <see cref="int.MaxValue"/>.</returns>
+        private static int ToInt32Setting(uint value) => (int)Math.Min(value, int.MaxValue);
     }
 #else
     public partial class FishworksTransport
