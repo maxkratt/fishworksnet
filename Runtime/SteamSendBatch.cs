@@ -56,6 +56,14 @@ namespace Fishworks
         /// <remarks>Only lane zero exists on such a connection, so a message addressed to lane one would be refused and dropped.</remarks>
         private readonly HashSet<HSteamNetConnection> _sharedLaneConnections = new();
         /// <summary>
+        /// The room each connection's send buffer had when Steam was last asked, less every byte handed to Steam on it since, in bytes.
+        /// </summary>
+        /// <remarks>
+        /// Steam only drains a buffer, so the estimate can only be short of the real room, never over it. Asking Steam allocates in
+        /// Steamworks.NET's marshalling, so it is asked only when the next queued reliable message no longer fits the estimate.
+        /// </remarks>
+        private readonly Dictionary<HSteamNetConnection, int> _sendRoomEstimates = new();
+        /// <summary>
         /// The messages handed to Steam in one call, grown to the largest tick seen.
         /// </summary>
         private IntPtr[] _messagePointers = new IntPtr[SteamMessages.MaximumMessagesPerReceive];
@@ -119,6 +127,8 @@ namespace Fishworks
         /// <remarks>For a lingering close, which drains Steam's queue anyway; any Steam refuses die with the link.</remarks>
         public void ReleaseAllQueuedReliableSends(HSteamNetConnection steamConnection)
         {
+            _sendRoomEstimates.Remove(steamConnection);
+
             if (_queuedReliableSends.TryGetValue(steamConnection, out Queue<StagedSend> queuedReliableSends))
                 ReleaseQueuedReliableSends(queuedReliableSends, budgetBytes: int.MaxValue);
         }
@@ -130,9 +140,9 @@ namespace Fishworks
         /// <remarks>
         /// Steam owns each message from this call on, sent or not. Reliable messages that would overfill a link's buffer stay queued for a
         /// later flush, in order, because Steam refuses them and a lost reliable packet would leave the two peers disagreeing for the rest
-        /// of the session. Measuring the room reads Steam's live status, which Steamworks.NET allocates about 80 bytes to marshal, once per
-        /// link with reliable messages waiting. A refused unreliable message is dropped, as unreliable data may be. With Steam shut down
-        /// the staged messages can be neither sent nor released, so they are dropped with it.
+        /// of the session. The room is read from Steam's live status, which Steamworks.NET allocates about 80 bytes to marshal, only when
+        /// a link's next reliable message does not fit what is left of its last reading. A refused unreliable message is dropped, as
+        /// unreliable data may be. With Steam shut down the staged messages can be neither sent nor released, so they are dropped with it.
         /// </remarks>
         public void Flush()
         {
@@ -149,10 +159,19 @@ namespace Fishworks
             foreach (KeyValuePair<HSteamNetConnection, Queue<StagedSend>> queuedReliableSends in _queuedReliableSends)
             {
                 if (queuedReliableSends.Value.Count > 0)
-                    ReleaseQueuedReliableSends(queuedReliableSends.Value, GetSendBudgetBytes(queuedReliableSends.Key));
+                    ReleaseQueuedReliableSends(queuedReliableSends.Key, queuedReliableSends.Value);
             }
 
-            _sends.AddRange(_unreliableSends);
+            // Steam counts unreliable bytes against the same buffer. A plain loop, as AddRange from a list allocates a copy of it.
+            for (int i = 0; i < _unreliableSends.Count; i++)
+            {
+                StagedSend stagedSend = _unreliableSends[i];
+                _sends.Add(stagedSend);
+
+                if (_sendRoomEstimates.TryGetValue(stagedSend.SteamConnection, out int roomBytes))
+                    _sendRoomEstimates[stagedSend.SteamConnection] = roomBytes - stagedSend.PayloadBytes;
+            }
+
             _unreliableSends.Clear();
 
             int messageCount = _sends.Count;
@@ -197,6 +216,7 @@ namespace Fishworks
         public void Discard(HSteamNetConnection steamConnection)
         {
             _sharedLaneConnections.Remove(steamConnection);
+            _sendRoomEstimates.Remove(steamConnection);
 
             if (!_queuedReliableSends.Remove(steamConnection, out Queue<StagedSend> queuedReliableSends) || NetworkingInterface.IsShutDown())
                 return;
@@ -215,7 +235,30 @@ namespace Fishworks
             _unreliableSends.Clear();
             _queuedReliableSends.Clear();
             _sharedLaneConnections.Clear();
+            _sendRoomEstimates.Clear();
             RefusedReliableSends.Clear();
+        }
+
+        /// <summary>
+        /// Moves a connection's queued reliable messages into the next send, oldest first, while they fit in the room its send buffer has
+        /// left, and keeps what room remains as the connection's estimate.
+        /// </summary>
+        /// <param name="steamConnection">The connection.</param>
+        /// <param name="queuedReliableSends">The connection's queued reliable messages, of which there is at least one.</param>
+        private void ReleaseQueuedReliableSends(HSteamNetConnection steamConnection, Queue<StagedSend> queuedReliableSends)
+        {
+            int headCostBytes = queuedReliableSends.Peek().PayloadBytes + ReliableHeaderAllowanceBytes;
+
+            if (!_sendRoomEstimates.TryGetValue(steamConnection, out int budgetBytes) || headCostBytes > budgetBytes)
+                budgetBytes = GetSendBudgetBytes(steamConnection);
+
+            budgetBytes = ReleaseQueuedReliableSends(queuedReliableSends, budgetBytes);
+
+            // A connection Steam could not report on is closed, and its close discards it; nothing is kept for it in the meantime.
+            if (budgetBytes < SendBufferBytes)
+                _sendRoomEstimates[steamConnection] = budgetBytes;
+            else
+                _sendRoomEstimates.Remove(steamConnection);
         }
 
         /// <summary>
@@ -223,11 +266,12 @@ namespace Fishworks
         /// </summary>
         /// <param name="queuedReliableSends">The connection's queued reliable messages.</param>
         /// <param name="budgetBytes">The room left in the connection's send buffer, in bytes; <see cref="int.MaxValue"/> moves them all.</param>
+        /// <returns>The room left once the moved messages are counted, in bytes.</returns>
         /// <remarks>
         /// One message larger than the whole buffer would never fit, so it goes once Steam's queue is empty, and Steam's refusal reports
         /// it rather than the link waiting forever.
         /// </remarks>
-        private void ReleaseQueuedReliableSends(Queue<StagedSend> queuedReliableSends, int budgetBytes)
+        private int ReleaseQueuedReliableSends(Queue<StagedSend> queuedReliableSends, int budgetBytes)
         {
             bool isBufferEmpty = budgetBytes >= SendBufferBytes;
 
@@ -245,6 +289,8 @@ namespace Fishworks
                 budgetBytes -= costBytes;
                 isBufferEmpty = false;
             }
+
+            return budgetBytes;
         }
 
         /// <summary>

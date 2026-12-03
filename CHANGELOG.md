@@ -1,5 +1,8 @@
 # Changelog
 
+## Fishworks 0.5.1
+- Steady traffic allocates no managed memory in the transport: a link's send buffer is read from Steam only when a reliable packet no longer fits what was left at the last reading. Captured over 2,000 frames of 8 reliable and 8 unreliable messages each way per tick, on Mono and IL2CPP builds.
+
 ## Fishworks 0.5.0
 - `SendRateMinimumBytesPerSecond`, `SendRateMaximumBytesPerSecond` and `SendBufferSizeBytes` set Steam's send rate floor and ceiling and its send buffer on each link, by default 256 KiB a second, 4 MiB a second and 2 MiB. A Steam ID link sends at the floor rather than climbing towards the ceiling, so raise it where Steam ID links carry scene loads or other large reliable data.
 
