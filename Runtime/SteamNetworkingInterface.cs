@@ -116,6 +116,39 @@ namespace Fishworks
         /// <returns>The socket, or <see cref="HSteamListenSocket.Invalid"/>.</returns>
         public abstract HSteamListenSocket CreateListenSocketP2P(int virtualPort, SteamNetworkingConfigValue_t[] options);
         /// <summary>
+        /// Opens a listen socket reached by IP address.
+        /// </summary>
+        /// <param name="localAddress">The address and port to bind.</param>
+        /// <param name="options">The per-connection options.</param>
+        /// <returns>The socket, or <see cref="HSteamListenSocket.Invalid"/>.</returns>
+        public abstract HSteamListenSocket CreateListenSocketIP(ref SteamNetworkingIPAddr localAddress, SteamNetworkingConfigValue_t[] options);
+        /// <summary>
+        /// Opens a listen socket reached by one of the fake ports Steam grants this interface.
+        /// </summary>
+        /// <param name="fakePortIndex">The index of the fake port, not its number.</param>
+        /// <param name="options">The per-connection options.</param>
+        /// <returns>The socket, or <see cref="HSteamListenSocket.Invalid"/>.</returns>
+        public abstract HSteamListenSocket CreateListenSocketP2PFakeIP(int fakePortIndex, SteamNetworkingConfigValue_t[] options);
+        /// <summary>
+        /// Asks Steam for a fake IP address and ports.
+        /// </summary>
+        /// <param name="portCount">How many ports to ask for.</param>
+        /// <returns><see langword="true"/> when a new request started; <see langword="false"/> when one is already running or granted.</returns>
+        public abstract bool BeginAsyncRequestFakeIP(int portCount);
+        /// <summary>
+        /// Reads the fake address Steam granted.
+        /// </summary>
+        /// <param name="fakePortIndex">The index of the fake port.</param>
+        /// <param name="fakeIpResult">The grant, or the reason there is none.</param>
+        public abstract void GetFakeIP(int fakePortIndex, out SteamNetworkingFakeIPResult_t fakeIpResult);
+        /// <summary>
+        /// Starts a connection to an IP address.
+        /// </summary>
+        /// <param name="serverAddress">The address and port to dial.</param>
+        /// <param name="options">The per-connection options.</param>
+        /// <returns>The connection, or <see cref="HSteamNetConnection.Invalid"/>.</returns>
+        public abstract HSteamNetConnection ConnectByIPAddress(ref SteamNetworkingIPAddr serverAddress, SteamNetworkingConfigValue_t[] options);
+        /// <summary>
         /// Accepts a connection asking to join.
         /// </summary>
         /// <param name="steamConnection">The connection.</param>
@@ -189,6 +222,26 @@ namespace Fishworks
         /// <returns>Steam's result.</returns>
         public abstract EResult GetConnectionRealTimeStatus(HSteamNetConnection steamConnection, out SteamNetConnectionRealTimeStatus_t realTimeStatus);
         /// <summary>
+        /// Reads a connection's description: its state, remote identity and flags.
+        /// </summary>
+        /// <param name="steamConnection">The connection.</param>
+        /// <param name="connectionInfo">The description.</param>
+        /// <returns><see langword="true"/> when Steam knows the connection.</returns>
+        public abstract bool GetConnectionInfo(HSteamNetConnection steamConnection, out SteamNetConnectionInfo_t connectionInfo);
+        /// <summary>
+        /// Starts checking a client's auth session ticket against its SteamID.
+        /// </summary>
+        /// <param name="ticket">The ticket.</param>
+        /// <param name="ticketSize">The ticket's length, in bytes.</param>
+        /// <param name="steamId">The SteamID the ticket has to belong to.</param>
+        /// <returns>Steam's first answer; the final one arrives as <see cref="ValidateAuthTicketResponse_t"/>.</returns>
+        public abstract EBeginAuthSessionResult BeginAuthSession(byte[] ticket, int ticketSize, CSteamID steamId);
+        /// <summary>
+        /// Ends an auth session begun with <see cref="BeginAuthSession"/>.
+        /// </summary>
+        /// <param name="steamId">The client's SteamID.</param>
+        public abstract void EndAuthSession(CSteamID steamId);
+        /// <summary>
         /// Sets an option at a scope.
         /// </summary>
         /// <param name="configValue">The option.</param>
@@ -216,6 +269,18 @@ namespace Fishworks
         /// <returns>The registration.</returns>
         public abstract Callback<SteamNetConnectionStatusChangedCallback_t> CreateStatusChangedCallback(Callback<SteamNetConnectionStatusChangedCallback_t>.DispatchDelegate dispatchDelegate);
         /// <summary>
+        /// Registers for fake IP grants on this interface.
+        /// </summary>
+        /// <param name="dispatchDelegate">The handler.</param>
+        /// <returns>The registration.</returns>
+        public abstract Callback<SteamNetworkingFakeIPResult_t> CreateFakeIpResultCallback(Callback<SteamNetworkingFakeIPResult_t>.DispatchDelegate dispatchDelegate);
+        /// <summary>
+        /// Registers for auth ticket verdicts on this interface.
+        /// </summary>
+        /// <param name="dispatchDelegate">The handler.</param>
+        /// <returns>The registration.</returns>
+        public abstract Callback<ValidateAuthTicketResponse_t> CreateValidateAuthTicketCallback(Callback<ValidateAuthTicketResponse_t>.DispatchDelegate dispatchDelegate);
+        /// <summary>
         /// Gets the instance a server runs on.
         /// </summary>
         /// <param name="isGameServer">True for the game server interface, false for the user's.</param>
@@ -235,6 +300,16 @@ namespace Fishworks
             public override IntPtr AllocateMessage(int size) => SteamNetworkingUtils.AllocateMessage(size);
             /// <inheritdoc/>
             public override HSteamListenSocket CreateListenSocketP2P(int virtualPort, SteamNetworkingConfigValue_t[] options) => SteamNetworkingSockets.CreateListenSocketP2P(virtualPort, options.Length, options);
+            /// <inheritdoc/>
+            public override HSteamListenSocket CreateListenSocketIP(ref SteamNetworkingIPAddr localAddress, SteamNetworkingConfigValue_t[] options) => SteamNetworkingSockets.CreateListenSocketIP(ref localAddress, options.Length, options);
+            /// <inheritdoc/>
+            public override HSteamListenSocket CreateListenSocketP2PFakeIP(int fakePortIndex, SteamNetworkingConfigValue_t[] options) => SteamNetworkingSockets.CreateListenSocketP2PFakeIP(fakePortIndex, options.Length, options);
+            /// <inheritdoc/>
+            public override bool BeginAsyncRequestFakeIP(int portCount) => SteamNetworkingSockets.BeginAsyncRequestFakeIP(portCount);
+            /// <inheritdoc/>
+            public override void GetFakeIP(int fakePortIndex, out SteamNetworkingFakeIPResult_t fakeIpResult) => SteamNetworkingSockets.GetFakeIP(fakePortIndex, out fakeIpResult);
+            /// <inheritdoc/>
+            public override HSteamNetConnection ConnectByIPAddress(ref SteamNetworkingIPAddr serverAddress, SteamNetworkingConfigValue_t[] options) => SteamNetworkingSockets.ConnectByIPAddress(ref serverAddress, options.Length, options);
             /// <inheritdoc/>
             public override EResult AcceptConnection(HSteamNetConnection steamConnection) => SteamNetworkingSockets.AcceptConnection(steamConnection);
             /// <inheritdoc/>
@@ -264,11 +339,21 @@ namespace Fishworks
                 return SteamNetworkingSockets.GetConnectionRealTimeStatus(steamConnection, ref realTimeStatus, nLanes: 0, ref laneStatus);
             }
             /// <inheritdoc/>
+            public override bool GetConnectionInfo(HSteamNetConnection steamConnection, out SteamNetConnectionInfo_t connectionInfo) => SteamNetworkingSockets.GetConnectionInfo(steamConnection, out connectionInfo);
+            /// <inheritdoc/>
+            public override EBeginAuthSessionResult BeginAuthSession(byte[] ticket, int ticketSize, CSteamID steamId) => SteamUser.BeginAuthSession(ticket, ticketSize, steamId);
+            /// <inheritdoc/>
+            public override void EndAuthSession(CSteamID steamId) => SteamUser.EndAuthSession(steamId);
+            /// <inheritdoc/>
             public override bool SetConfigValue(ESteamNetworkingConfigValue configValue, ESteamNetworkingConfigScope scope, IntPtr scopeObject, ESteamNetworkingConfigDataType dataType, IntPtr valuePointer) => SteamNetworkingUtils.SetConfigValue(configValue, scope, scopeObject, dataType, valuePointer);
             /// <inheritdoc/>
             public override ESteamNetworkingGetConfigValueResult GetConfigValue(ESteamNetworkingConfigValue configValue, ESteamNetworkingConfigScope scope, IntPtr scopeObject, out ESteamNetworkingConfigDataType dataType, IntPtr valuePointer, ref ulong valueBytes) => SteamNetworkingUtils.GetConfigValue(configValue, scope, scopeObject, out dataType, valuePointer, ref valueBytes);
             /// <inheritdoc/>
             public override Callback<SteamNetConnectionStatusChangedCallback_t> CreateStatusChangedCallback(Callback<SteamNetConnectionStatusChangedCallback_t>.DispatchDelegate dispatchDelegate) => Callback<SteamNetConnectionStatusChangedCallback_t>.Create(dispatchDelegate);
+            /// <inheritdoc/>
+            public override Callback<SteamNetworkingFakeIPResult_t> CreateFakeIpResultCallback(Callback<SteamNetworkingFakeIPResult_t>.DispatchDelegate dispatchDelegate) => Callback<SteamNetworkingFakeIPResult_t>.Create(dispatchDelegate);
+            /// <inheritdoc/>
+            public override Callback<ValidateAuthTicketResponse_t> CreateValidateAuthTicketCallback(Callback<ValidateAuthTicketResponse_t>.DispatchDelegate dispatchDelegate) => Callback<ValidateAuthTicketResponse_t>.Create(dispatchDelegate);
         }
 
         /// <summary>
@@ -284,6 +369,16 @@ namespace Fishworks
             public override IntPtr AllocateMessage(int size) => SteamGameServerNetworkingUtils.AllocateMessage(size);
             /// <inheritdoc/>
             public override HSteamListenSocket CreateListenSocketP2P(int virtualPort, SteamNetworkingConfigValue_t[] options) => SteamGameServerNetworkingSockets.CreateListenSocketP2P(virtualPort, options.Length, options);
+            /// <inheritdoc/>
+            public override HSteamListenSocket CreateListenSocketIP(ref SteamNetworkingIPAddr localAddress, SteamNetworkingConfigValue_t[] options) => SteamGameServerNetworkingSockets.CreateListenSocketIP(ref localAddress, options.Length, options);
+            /// <inheritdoc/>
+            public override HSteamListenSocket CreateListenSocketP2PFakeIP(int fakePortIndex, SteamNetworkingConfigValue_t[] options) => SteamGameServerNetworkingSockets.CreateListenSocketP2PFakeIP(fakePortIndex, options.Length, options);
+            /// <inheritdoc/>
+            public override bool BeginAsyncRequestFakeIP(int portCount) => SteamGameServerNetworkingSockets.BeginAsyncRequestFakeIP(portCount);
+            /// <inheritdoc/>
+            public override void GetFakeIP(int fakePortIndex, out SteamNetworkingFakeIPResult_t fakeIpResult) => SteamGameServerNetworkingSockets.GetFakeIP(fakePortIndex, out fakeIpResult);
+            /// <inheritdoc/>
+            public override HSteamNetConnection ConnectByIPAddress(ref SteamNetworkingIPAddr serverAddress, SteamNetworkingConfigValue_t[] options) => SteamGameServerNetworkingSockets.ConnectByIPAddress(ref serverAddress, options.Length, options);
             /// <inheritdoc/>
             public override EResult AcceptConnection(HSteamNetConnection steamConnection) => SteamGameServerNetworkingSockets.AcceptConnection(steamConnection);
             /// <inheritdoc/>
@@ -313,11 +408,21 @@ namespace Fishworks
                 return SteamGameServerNetworkingSockets.GetConnectionRealTimeStatus(steamConnection, ref realTimeStatus, nLanes: 0, ref laneStatus);
             }
             /// <inheritdoc/>
+            public override bool GetConnectionInfo(HSteamNetConnection steamConnection, out SteamNetConnectionInfo_t connectionInfo) => SteamGameServerNetworkingSockets.GetConnectionInfo(steamConnection, out connectionInfo);
+            /// <inheritdoc/>
+            public override EBeginAuthSessionResult BeginAuthSession(byte[] ticket, int ticketSize, CSteamID steamId) => SteamGameServer.BeginAuthSession(ticket, ticketSize, steamId);
+            /// <inheritdoc/>
+            public override void EndAuthSession(CSteamID steamId) => SteamGameServer.EndAuthSession(steamId);
+            /// <inheritdoc/>
             public override bool SetConfigValue(ESteamNetworkingConfigValue configValue, ESteamNetworkingConfigScope scope, IntPtr scopeObject, ESteamNetworkingConfigDataType dataType, IntPtr valuePointer) => SteamGameServerNetworkingUtils.SetConfigValue(configValue, scope, scopeObject, dataType, valuePointer);
             /// <inheritdoc/>
             public override ESteamNetworkingGetConfigValueResult GetConfigValue(ESteamNetworkingConfigValue configValue, ESteamNetworkingConfigScope scope, IntPtr scopeObject, out ESteamNetworkingConfigDataType dataType, IntPtr valuePointer, ref ulong valueBytes) => SteamGameServerNetworkingUtils.GetConfigValue(configValue, scope, scopeObject, out dataType, valuePointer, ref valueBytes);
             /// <inheritdoc/>
             public override Callback<SteamNetConnectionStatusChangedCallback_t> CreateStatusChangedCallback(Callback<SteamNetConnectionStatusChangedCallback_t>.DispatchDelegate dispatchDelegate) => Callback<SteamNetConnectionStatusChangedCallback_t>.CreateGameServer(dispatchDelegate);
+            /// <inheritdoc/>
+            public override Callback<SteamNetworkingFakeIPResult_t> CreateFakeIpResultCallback(Callback<SteamNetworkingFakeIPResult_t>.DispatchDelegate dispatchDelegate) => Callback<SteamNetworkingFakeIPResult_t>.CreateGameServer(dispatchDelegate);
+            /// <inheritdoc/>
+            public override Callback<ValidateAuthTicketResponse_t> CreateValidateAuthTicketCallback(Callback<ValidateAuthTicketResponse_t>.DispatchDelegate dispatchDelegate) => Callback<ValidateAuthTicketResponse_t>.CreateGameServer(dispatchDelegate);
         }
     }
 }

@@ -13,8 +13,9 @@ using Steamworks;
 namespace Fishworks
 {
     /// <summary>
-    /// The client half of <see cref="FishworksTransport"/>: one Steam link, over the user's interface, to the server whose SteamID
-    /// <see cref="FishworksTransport.RemoteSteamId"/> names, or a pairing with this peer's own server in process.
+    /// The client half of <see cref="FishworksTransport"/>: one Steam link, over the user's interface, to the server that
+    /// <see cref="FishworksTransport.Addressing"/> names by <see cref="FishworksTransport.RemoteSteamId"/> or
+    /// <see cref="FishworksTransport.RemoteAddress"/>, or a pairing with this peer's own server in process.
     /// </summary>
     /// <remarks>
     /// Steam reports status changes from the game's callback pump, so they are queued and applied on FishNet's incoming pass. A link
@@ -58,6 +59,7 @@ namespace Fishworks
         /// True while the client is starting but holds its dial until Steam's network config has settled.
         /// </summary>
         /// <remarks>
+        /// Every addressing holds, IP address included, since a link by IP address checks certificates too.
         /// A process that dials straight after Steam starts knows only Steam's built-in certificate authorities, so it refuses a server
         /// whose certificate a newer one signed (<c>k_ESteamNetConnectionEnd_Remote_BadCert</c>, "CA key ... is not known to us").
         /// </remarks>
@@ -121,10 +123,12 @@ namespace Fishworks
 
         /// <summary>
         /// Joins this peer's own server in process when it runs one, otherwise starts connecting to the server
-        /// <see cref="FishworksTransport.RemoteSteamId"/> names.
+        /// <see cref="FishworksTransport.RemoteSteamId"/> or <see cref="FishworksTransport.RemoteAddress"/> names.
         /// </summary>
         /// <returns><see langword="true"/> when the start began; the link is still connecting when this returns.</returns>
-        /// <remarks>Until Steam's network config has settled the dial is held, and <see cref="IterateIncoming"/> makes it once it has.</remarks>
+        /// <remarks>
+        /// The dial is held until Steam's network config has settled, and <see cref="IterateIncoming"/> makes it once it has.
+        /// </remarks>
         public bool Start()
         {
             // A restart cuts short a stop still waiting for the server's close.
@@ -148,7 +152,10 @@ namespace Fishworks
 
             if (IsTargetingSelf())
             {
-                NetworkManager.LogError($"No server to join. Set [{nameof(FishworksTransport.RemoteSteamId)}], or call SetClientAddress, with the server's SteamID64, or start this peer's server first.");
+                string remoteName = _transport.Addressing is FishworksAddressing.SteamId ? nameof(FishworksTransport.RemoteSteamId) : nameof(FishworksTransport.RemoteAddress);
+                string remoteKind = _transport.Addressing is FishworksAddressing.SteamId ? "SteamID64" : "address";
+
+                NetworkManager.LogError($"No server to join. Set [{remoteName}], or call SetClientAddress, with the server's {remoteKind}, or start this peer's server first.");
 
                 return false;
             }
@@ -164,6 +171,7 @@ namespace Fishworks
             _transport.RelayNetworkStatuses.Clear();
             SteamNetworkingUtils.GetRelayNetworkStatus(out SteamRelayNetworkStatus_t relayNetworkStatus);
 
+            // Every addressing waits, IP address included: the config carries the certificate authorities that sign the server's certificate.
             if (IsNetworkConfigSettled(relayNetworkStatus.m_eAvailNetworkConfig))
                 return Dial();
 
@@ -381,6 +389,23 @@ namespace Fishworks
         public bool TryGetLinkStatus(out SteamLinkStatus linkStatus) => FishworksTransport.TryReadLinkStatus(SteamNetworkingInterface.Client, _steamConnection, out linkStatus);
 
         /// <summary>
+        /// Gets the identity of the server this client is linked to over Steam.
+        /// </summary>
+        /// <param name="identity">The server's identity, as Steam reports it; a SteamID for a Steam ID link, an address otherwise.</param>
+        /// <returns><see langword="true"/> when the client has a Steam link to read it from; a client paired in process has none.</returns>
+        internal bool TryGetServerIdentity(out SteamNetworkingIdentity identity)
+        {
+            identity = default;
+
+            if (_steamConnection == HSteamNetConnection.Invalid || SteamNetworkingInterface.Client.IsShutDown() || !SteamNetworkingInterface.Client.GetConnectionInfo(_steamConnection, out SteamNetConnectionInfo_t connectionInfo))
+                return false;
+
+            identity = connectionInfo.m_identityRemote;
+
+            return true;
+        }
+
+        /// <summary>
         /// Gets the share of packets lost on the way from the server.
         /// </summary>
         /// <returns>The loss, from 0 to 1, or 0 while Steam has not measured the link.</returns>
@@ -557,11 +582,29 @@ namespace Fishworks
         /// <returns><see langword="true"/> when Steam took the dial; the link is still connecting when this returns.</returns>
         private bool Dial()
         {
-            SteamNetworkingIdentity serverIdentity = new();
-            serverIdentity.SetSteamID64(_transport.RemoteSteamId);
-
             SteamNetworkingConfigValue_t[] options = _transport.CreateOptions();
-            _steamConnection = SteamNetworkingSockets.ConnectP2P(ref serverIdentity, _transport.GetPort(), options.Length, options);
+
+            if (_transport.Addressing is FishworksAddressing.SteamId)
+            {
+                SteamNetworkingIdentity serverIdentity = new();
+                serverIdentity.SetSteamID64(_transport.RemoteSteamId);
+
+                _steamConnection = SteamNetworkingSockets.ConnectP2P(ref serverIdentity, _transport.GetPort(), options.Length, options);
+            }
+            else
+            {
+                string remoteAddress = _transport.RemoteAddress;
+
+                if (!FishworksTransport.TryParseIpAddress(remoteAddress, _transport.GetPort(), out SteamNetworkingIPAddr serverIpAddress))
+                {
+                    NetworkManager.LogError($"[{remoteAddress}] is not an IP address, such as 203.0.113.7, 203.0.113.7:27015 or [::1]:27015. Host names are not looked up.");
+                    Stop(LinkClose.FromLocal(DisconnectReason.ConnectionProblem, text: "The server address could not be read."));
+
+                    return false;
+                }
+
+                _steamConnection = SteamNetworkingInterface.Client.ConnectByIPAddress(ref serverIpAddress, options);
+            }
 
             if (_steamConnection != HSteamNetConnection.Invalid)
             {
@@ -669,7 +712,7 @@ namespace Fishworks
             if (IsLoopback || _steamConnection == HSteamNetConnection.Invalid || SteamNetworkingInterface.Client.IsShutDown())
                 return false;
 
-            if (!SteamNetworkingSockets.GetConnectionInfo(_steamConnection, out SteamNetConnectionInfo_t connectionInfo))
+            if (!SteamNetworkingInterface.Client.GetConnectionInfo(_steamConnection, out SteamNetConnectionInfo_t connectionInfo))
                 return false;
 
             if (connectionInfo.m_eState is not (ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_ClosedByPeer or ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_ProblemDetectedLocally))
@@ -716,11 +759,14 @@ namespace Fishworks
         }
 
         /// <summary>
-        /// Checks whether the client is aimed at this peer: no SteamID set, or this peer's own.
+        /// Checks whether the client is aimed at this peer: no SteamID, or no address for the other addressings, set, or this peer's own SteamID.
         /// </summary>
         /// <returns><see langword="true"/> when only this peer's own server could be joined.</returns>
         private bool IsTargetingSelf()
         {
+            if (_transport.Addressing is not FishworksAddressing.SteamId)
+                return string.IsNullOrWhiteSpace(_transport.RemoteAddress);
+
             ulong remoteSteamId = _transport.RemoteSteamId;
 
             return remoteSteamId == FishworksTransport.UnsetSteamId || remoteSteamId == FishworksTransport.GetOwnSteamId();
@@ -741,7 +787,7 @@ namespace Fishworks
         /// Describes where the client is connecting, for a log.
         /// </summary>
         /// <returns>The target.</returns>
-        private string DescribeTarget() => $"SteamID {_transport.RemoteSteamId} on virtual port {_transport.GetPort()}";
+        private string DescribeTarget() => _transport.Addressing is FishworksAddressing.SteamId ? $"SteamID {_transport.RemoteSteamId} on virtual port {_transport.GetPort()}" : $"{_transport.Addressing} {_transport.RemoteAddress}";
 
         /// <summary>
         /// Records the client's local state and tells FishNet, unless it is already in that state.

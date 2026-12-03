@@ -55,6 +55,15 @@ namespace Fishworks
         /// </summary>
         public readonly uint SentUnacknowledgedReliableBytes;
         /// <summary>
+        /// True when Steam carries the link over Valve's relay network, so neither side learned the other's IP address.
+        /// </summary>
+        /// <remarks>
+        /// Read from the link's description each time the status is read, so a link that starts on the relay and later moves to a direct
+        /// route reads false from then on. False also for an IP Address link, which is never relayed, and for a link whose description
+        /// Steam could not read.
+        /// </remarks>
+        public readonly bool IsRelayed;
+        /// <summary>
         /// The share of packets lost on the way to this side, from 0 to 1, or 0 while Steam has no measurement.
         /// </summary>
         public float LocalPacketLoss => LocalQuality < 0f ? 0f : 1f - LocalQuality;
@@ -64,7 +73,8 @@ namespace Fishworks
         /// Creates a new instance from Steam's own status.
         /// </summary>
         /// <param name="realTimeStatus">The status Steam reported.</param>
-        internal SteamLinkStatus(in SteamNetConnectionRealTimeStatus_t realTimeStatus)
+        /// <param name="isRelayed">True when Steam's description of the link flags it as relayed.</param>
+        internal SteamLinkStatus(in SteamNetConnectionRealTimeStatus_t realTimeStatus, bool isRelayed)
         {
             PingMilliseconds = realTimeStatus.m_nPing;
             LocalQuality = realTimeStatus.m_flConnectionQualityLocal;
@@ -75,6 +85,7 @@ namespace Fishworks
             PendingReliableBytes = (uint)realTimeStatus.m_cbPendingReliable;
             PendingUnreliableBytes = (uint)realTimeStatus.m_cbPendingUnreliable;
             SentUnacknowledgedReliableBytes = (uint)realTimeStatus.m_cbSentUnackedReliable;
+            IsRelayed = isRelayed;
         }
 #endif
     }

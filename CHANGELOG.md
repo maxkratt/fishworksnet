@@ -1,5 +1,14 @@
 # Changelog
 
+## Fishworks 0.4.0
+- `Addressing` chooses how a server is reached: by Steam ID (the default), by IP Address, or by a Steam Fake IP that hides the server's real address behind Valve's relay. `RemoteAddress` and `BindAddress` carry the address, IPv4 and IPv6, and `SetClientAddress` follows the chosen addressing.
+- `FakeAddress` holds the fake address Steam granted a Fake IP server, and `FakeAddressChanged` is raised when it is granted and when the server stops.
+- `RelayOnlyEnabled`, on by default, carries Steam ID links over Valve's relay only, so no player learns another's IP address. Turn it off to let Steam connect players directly for a lower ping.
+- `SteamLinkStatus.IsRelayed` reports whether Steam carries a link over Valve's relay.
+- `TryGetSteamId` and `TryGetConnectionId` look up a connected client's SteamID64 from its connection id and back on the server. The host's own client is found by this peer's SteamID.
+- `SharedSteamIds`, switched on with `ShareSteamIdsEnabled`, tells every client the SteamID of every other client once FishNet authenticates it. `SteamIdChanged` is raised when one becomes known or leaves.
+- `SteamTicketAuthenticator`, a FishNet authenticator that admits a client only once Steam confirms its auth session ticket belongs to the SteamID its link was authenticated as. The host's own client is approved at once, `AuthenticationTimeoutSeconds` bounds the wait, a refused client reads `Refused` as its disconnect reason, and Steam withdrawing its approval later, such as for a VAC ban, kicks the client. Steam allows one auth session per SteamID, so a second link from the same account replaces the first.
+
 ## Fishworks 0.3.0
 - Host client: a client started while this peer's server runs, with no SteamID set or its own, joins that server in process with no Steam link. `IsLocalTransport` is true only for it, and stopping the server stops it.
 - Close reasons: every close carries a reason that both ends read, FishNet's kick reason included, and each side logs every close once. The client reads why it last stopped from `LastDisconnectReason`, `LastKickReason` and `LastDisconnectText`.

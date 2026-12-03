@@ -32,6 +32,10 @@ namespace Fishworks
         /// </summary>
         internal readonly ConcurrentQueue<SteamRelayNetworkStatus_t> RelayNetworkStatuses = new();
         /// <summary>
+        /// Fake IP grants for this peer's server, raised by Steam's callback pump and applied by the server's incoming pass.
+        /// </summary>
+        internal readonly ConcurrentQueue<SteamNetworkingFakeIPResult_t> FakeIpResults = new();
+        /// <summary>
         /// The server half, created when FishNet initializes this transport.
         /// </summary>
         /// <remarks>The client half reaches it to pair the host's own client in process.</remarks>
@@ -63,6 +67,14 @@ namespace Fishworks
         /// </summary>
         private Callback<SteamRelayNetworkStatus_t> _relayNetworkStatusCallback;
         /// <summary>
+        /// The registration for fake IP grants on the user's interface, or <see langword="null"/> before either half first needed it.
+        /// </summary>
+        private Callback<SteamNetworkingFakeIPResult_t> _clientFakeIpResultCallback;
+        /// <summary>
+        /// The registration for fake IP grants on the game server interface, or <see langword="null"/> before a server first ran on it.
+        /// </summary>
+        private Callback<SteamNetworkingFakeIPResult_t> _gameServerFakeIpResultCallback;
+        /// <summary>
         /// The priority of each lane; lower runs first. Both lanes share one, so neither starves the other.
         /// </summary>
         private static readonly int[] LanePriorities = { 0, 0 };
@@ -75,6 +87,18 @@ namespace Fishworks
         /// full, so the split only decides how the rate is shared while both lanes have data queued in Steam.
         /// </remarks>
         private static readonly ushort[] LaneWeights = { 1, 3 };
+        /// <summary>
+        /// The bytes of an IPv6 address, which Steam's address type has to hold at full length for Steam to write into.
+        /// </summary>
+        private const int IPv6AddressBytes = 16;
+        /// <summary>
+        /// The IPv4 loopback address, 127.0.0.1.
+        /// </summary>
+        private const uint LoopbackIPv4 = 0x7F000001;
+        /// <summary>
+        /// The text that names the loopback address.
+        /// </summary>
+        private const string LocalhostText = "localhost";
 
         /// <inheritdoc/>
         public override void Initialize(NetworkManager networkManager, int transportIndex)
@@ -84,6 +108,7 @@ namespace Fishworks
             ServerSocket = new(this);
             ClientSocket = new(this);
 
+            ApplySharing();
             StopListeningForKicks();
 
             /* FishNet tells a transport only to drop a client, so the kick reason is taken from FishNet's kick event, which it raises just
@@ -173,13 +198,18 @@ namespace Fishworks
             _clientStatusChangedCallback?.Dispose();
             _gameServerStatusChangedCallback?.Dispose();
             _relayNetworkStatusCallback?.Dispose();
+            _clientFakeIpResultCallback?.Dispose();
+            _gameServerFakeIpResultCallback?.Dispose();
             _clientStatusChangedCallback = null;
             _gameServerStatusChangedCallback = null;
             _relayNetworkStatusCallback = null;
+            _clientFakeIpResultCallback = null;
+            _gameServerFakeIpResultCallback = null;
 
             ServerStatusChanges.Clear();
             ClientStatusChanges.Clear();
             RelayNetworkStatuses.Clear();
+            FakeIpResults.Clear();
         }
 
         /// <inheritdoc/>
@@ -223,7 +253,7 @@ namespace Fishworks
         /// <param name="connectionId">The client's connection id, as FishNet's <c>NetworkConnection.ClientId</c>.</param>
         /// <param name="linkStatus">The status.</param>
         /// <returns><see langword="true"/> when the client rides a Steam link to this server and Steam reported it; the host's own client has none.</returns>
-        /// <remarks>Steamworks.NET allocates about 80 bytes for each read, so read it at a display's pace rather than every frame.</remarks>
+        /// <remarks>Steamworks.NET allocates for each read, about 80 bytes for the status and more for the link's description that <see cref="SteamLinkStatus.IsRelayed"/> comes from, so read it at a display's pace rather than every frame.</remarks>
         public bool TryGetLinkStatus(int connectionId, out SteamLinkStatus linkStatus) => ServerSocket.TryGetLinkStatus(connectionId, out linkStatus);
 
         /// <summary>
@@ -231,8 +261,35 @@ namespace Fishworks
         /// </summary>
         /// <param name="linkStatus">The status.</param>
         /// <returns><see langword="true"/> when the client has a Steam link and Steam reported it; the host's own client has none.</returns>
-        /// <remarks>Steamworks.NET allocates about 80 bytes for each read, so read it at a display's pace rather than every frame.</remarks>
+        /// <remarks>Steamworks.NET allocates for each read, about 80 bytes for the status and more for the link's description that <see cref="SteamLinkStatus.IsRelayed"/> comes from, so read it at a display's pace rather than every frame.</remarks>
         public bool TryGetServerLinkStatus(out SteamLinkStatus linkStatus) => ClientSocket.TryGetLinkStatus(out linkStatus);
+
+        /// <summary>
+        /// Gets the SteamID64 of a client connected to this server, as Steam authenticated its link.
+        /// </summary>
+        /// <param name="connectionId">The client's connection id, as FishNet's <c>NetworkConnection.ClientId</c> when this is the only transport.</param>
+        /// <param name="steamId">The SteamID64; this peer's own for the host's client.</param>
+        /// <returns><see langword="true"/> when the client is connected to this server.</returns>
+        public bool TryGetSteamId(int connectionId, out ulong steamId)
+        {
+            steamId = UnsetSteamId;
+
+            return ServerSocket is not null && ServerSocket.TryGetSteamId(connectionId, out steamId);
+        }
+
+        /// <summary>
+        /// Finds the client playing as a SteamID64 on this server.
+        /// </summary>
+        /// <param name="steamId">The SteamID64 to find; this peer's own finds the host's client.</param>
+        /// <param name="connectionId">The client's connection id, as FishNet's <c>NetworkConnection.ClientId</c> when this is the only transport.</param>
+        /// <returns><see langword="true"/> when a client with that SteamID64 is connected to this server.</returns>
+        /// <remarks>A player linked twice at once, which Steam allows, is found by the newer link.</remarks>
+        public bool TryGetConnectionId(ulong steamId, out int connectionId)
+        {
+            connectionId = ConnectionIdPool.UnsetId;
+
+            return steamId != UnsetSteamId && ServerSocket is not null && ServerSocket.TryGetConnectionId(steamId, out connectionId);
+        }
 
         /// <summary>
         /// Checks an interface is initialized, registers for its callbacks, and starts relay discovery.
@@ -256,10 +313,12 @@ namespace Fishworks
             if (steamNetworkingInterface == SteamNetworkingInterface.GameServer)
             {
                 _gameServerStatusChangedCallback ??= steamNetworkingInterface.CreateStatusChangedCallback(OnGameServerStatusChanged);
+                _gameServerFakeIpResultCallback ??= steamNetworkingInterface.CreateFakeIpResultCallback(OnGameServerFakeIpResult);
             }
             else
             {
                 _clientStatusChangedCallback ??= steamNetworkingInterface.CreateStatusChangedCallback(OnClientStatusChanged);
+                _clientFakeIpResultCallback ??= steamNetworkingInterface.CreateFakeIpResultCallback(OnClientFakeIpResult);
                 _relayNetworkStatusCallback ??= Callback<SteamRelayNetworkStatus_t>.Create(OnRelayNetworkStatusChanged);
             }
 
@@ -272,7 +331,8 @@ namespace Fishworks
         /// <returns>The options to pass when listening or connecting.</returns>
         /// <remarks>
         /// A listen socket passes its options on to every connection it accepts. Unauthenticated IP connections and symmetric connects
-        /// are turned off explicitly, so a global setting elsewhere in the game cannot let an unidentified peer in.
+        /// are turned off explicitly, so a global setting elsewhere in the game cannot let an unidentified peer in. Steam's ICE is turned
+        /// off for Steam ID links while <see cref="RelayOnlyEnabled"/> is on; an address is dialled as given, and a fake IP always rides the relay.
         /// </remarks>
         internal SteamNetworkingConfigValue_t[] CreateOptions()
         {
@@ -287,6 +347,9 @@ namespace Fishworks
 
             if (_idleTimeoutSeconds > 0)
                 options.Add(CreateInt32Option(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_TimeoutConnected, _idleTimeoutSeconds * 1000));
+
+            if (_relayOnlyEnabled && _addressing is FishworksAddressing.SteamId)
+                options.Add(CreateInt32Option(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable, Constants.k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_Disable));
 
             return options.ToArray();
         }
@@ -309,6 +372,12 @@ namespace Fishworks
 
             return false;
         }
+
+        /// <summary>
+        /// Notes that FishNet's authentication refused a client, so the close that follows reads <see cref="DisconnectReason.Refused"/>.
+        /// </summary>
+        /// <param name="connectionId">The client's connection id.</param>
+        internal void RecordRefusal(int connectionId) => ServerSocket?.RecordRefusal(connectionId);
 
         /// <summary>
         /// Logs why a link closed, which FishNet's state change does not carry.
@@ -393,7 +462,33 @@ namespace Fishworks
             if (steamNetworkingInterface.GetConnectionRealTimeStatus(steamConnection, out SteamNetConnectionRealTimeStatus_t realTimeStatus) is not EResult.k_EResultOK)
                 return false;
 
-            linkStatus = new(in realTimeStatus);
+            // A link's description fails only for a handle Steam has just dropped, which then reads as not relayed.
+            bool isRelayed = steamNetworkingInterface.GetConnectionInfo(steamConnection, out SteamNetConnectionInfo_t connectionInfo) && (connectionInfo.m_nFlags & Constants.k_nSteamNetworkConnectionInfoFlags_Relayed) != 0;
+
+            linkStatus = new(in realTimeStatus, isRelayed);
+
+            return true;
+        }
+
+        /// <summary>
+        /// Reads an IP address, with or without a port, into Steam's form.
+        /// </summary>
+        /// <param name="text">The address, such as <c>203.0.113.7</c>, <c>203.0.113.7:27015</c> or <c>[::1]:27015</c>. <c>localhost</c> is the IPv4 loopback, and empty or <see langword="null"/> is every interface.</param>
+        /// <param name="defaultPort">The port used when <paramref name="text"/> names none.</param>
+        /// <param name="ipAddress">The address read.</param>
+        /// <returns><see langword="true"/> when <paramref name="text"/> was an address. Host names are not looked up.</returns>
+        internal static bool TryParseIpAddress(string text, ushort defaultPort, out SteamNetworkingIPAddr ipAddress)
+        {
+            // The embedded array has to exist at its full length for Steam to write the address into it.
+            ipAddress = new() { m_ipv6 = new byte[IPv6AddressBytes] };
+
+            if (string.Equals(text, LocalhostText, StringComparison.OrdinalIgnoreCase))
+                ipAddress.SetIPv4(LoopbackIPv4, defaultPort);
+            else if (!string.IsNullOrEmpty(text) && !ipAddress.ParseString(text))
+                return false;
+
+            if (ipAddress.m_port == 0)
+                ipAddress.m_port = defaultPort;
 
             return true;
         }
@@ -415,6 +510,7 @@ namespace Fishworks
         /// </summary>
         private void OnDestroy()
         {
+            SharedSteamIds.SetNetworkManager(null);
             Shutdown();
             StopListeningForKicks();
         }
@@ -501,6 +597,26 @@ namespace Fishworks
         }
 
         /// <summary>
+        /// Queues a fake IP grant on the user's interface for the server. Runs inside Steam's callback pump.
+        /// </summary>
+        /// <param name="fakeIpResult">Steam's answer.</param>
+        private void OnClientFakeIpResult(SteamNetworkingFakeIPResult_t fakeIpResult)
+        {
+            if (ServerSocket is { State: not LocalConnectionState.Stopped } && ServerSocket.NetworkingInterface == SteamNetworkingInterface.Client)
+                FakeIpResults.Enqueue(fakeIpResult);
+        }
+
+        /// <summary>
+        /// Queues a fake IP grant on the game server interface for the server. Runs inside Steam's game server callback pump.
+        /// </summary>
+        /// <param name="fakeIpResult">Steam's answer.</param>
+        private void OnGameServerFakeIpResult(SteamNetworkingFakeIPResult_t fakeIpResult)
+        {
+            if (ServerSocket is { State: not LocalConnectionState.Stopped } && ServerSocket.NetworkingInterface == SteamNetworkingInterface.GameServer)
+                FakeIpResults.Enqueue(fakeIpResult);
+        }
+
+        /// <summary>
         /// Builds one integer Steam option.
         /// </summary>
         /// <param name="configValue">The option to set.</param>
@@ -544,6 +660,32 @@ namespace Fishworks
         public override bool IsLocalTransport(int connectionId) => false;
 
         /// <summary>
+        /// Gets a client's SteamID64, which there is none of without Steamworks.NET.
+        /// </summary>
+        /// <param name="connectionId">Ignored.</param>
+        /// <param name="steamId">The unset SteamID.</param>
+        /// <returns><see langword="false"/>.</returns>
+        public bool TryGetSteamId(int connectionId, out ulong steamId)
+        {
+            steamId = UnsetSteamId;
+
+            return false;
+        }
+
+        /// <summary>
+        /// Finds the client playing as a SteamID64, which there is none of without Steamworks.NET.
+        /// </summary>
+        /// <param name="steamId">Ignored.</param>
+        /// <param name="connectionId">The unset connection id.</param>
+        /// <returns><see langword="false"/>.</returns>
+        public bool TryGetConnectionId(ulong steamId, out int connectionId)
+        {
+            connectionId = ConnectionIdPool.UnsetId;
+
+            return false;
+        }
+
+        /// <summary>
         /// Logs why the transport cannot start without Steamworks.NET.
         /// </summary>
         /// <param name="server">Ignored.</param>
@@ -585,6 +727,11 @@ namespace Fishworks
         public override void IterateOutgoing(bool asServer)
         {
         }
+
+        /// <summary>
+        /// Stops sharing SteamIDs when the component goes.
+        /// </summary>
+        private void OnDestroy() => SharedSteamIds.SetNetworkManager(null);
 
         /// <summary>
         /// Reads Steam's live status of a client's link, which there is none of without Steamworks.NET.

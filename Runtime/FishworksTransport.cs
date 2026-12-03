@@ -7,8 +7,8 @@ using UnityEngine;
 namespace Fishworks
 {
     /// <summary>
-    /// A FishNet transport over Steam Networking Sockets, through Steamworks.NET: a server listens by its SteamID over Valve's relay
-    /// network, and clients connect to that SteamID.
+    /// A FishNet transport over Steam Networking Sockets, through Steamworks.NET: by default a server listens by its SteamID over
+    /// Valve's relay network, and clients connect to that SteamID. <see cref="Addressing"/> switches it to an IP address or a Steam fake IP.
     /// </summary>
     /// <remarks>
     /// Put it on the NetworkManager's GameObject. The game initializes Steam, pumps its callbacks and shuts it down; the transport never
@@ -29,6 +29,17 @@ namespace Fishworks
         public override event Action<ClientReceivedDataArgs> OnClientReceivedData;
         /// <inheritdoc/>
         public override event Action<ServerReceivedDataArgs> OnServerReceivedData;
+        /// <summary>
+        /// Raised on the server with <see cref="FakeAddress"/> when Steam grants it, which can be seconds after the server starts, and with
+        /// an empty string when the server stops.
+        /// </summary>
+        /// <remarks>Advertise the address from here, such as in a lobby or a server browser.</remarks>
+        public event FakeAddressChangedHandler FakeAddressChanged;
+        /// <summary>
+        /// Handler for the <see cref="FakeAddressChanged"/> event.
+        /// </summary>
+        /// <param name="fakeAddress">The fake address, such as <c>169.254.12.34:27015</c>, or an empty string once it is gone.</param>
+        public delegate void FakeAddressChangedHandler(string fakeAddress);
         /// <summary>
         /// Decides whether the server accepts a client asking to connect.
         /// </summary>
@@ -58,6 +69,57 @@ namespace Fishworks
             set => _remoteSteamId = value;
         }
         /// <summary>
+        /// How a client reaches the server and how the server listens.
+        /// </summary>
+        /// <remarks>Applied at the next start of either side. Server and clients must agree.</remarks>
+        public FishworksAddressing Addressing
+        {
+            get => _addressing;
+            set => _addressing = value;
+        }
+        /// <summary>
+        /// The server a client connects to when <see cref="Addressing"/> is <see cref="FishworksAddressing.IpAddress"/> or
+        /// <see cref="FishworksAddressing.FakeIp"/>: <c>ip</c>, <c>ip:port</c>, <c>[ipv6]:port</c> or <c>localhost</c>.
+        /// </summary>
+        /// <remarks>
+        /// Host names are not looked up. A port the text does not name is <see cref="GetPort"/>. Empty, or any value while this peer's
+        /// server runs, joins this peer's own server. Applied at the next client start. <see cref="SetClientAddress"/> sets it from text.
+        /// </remarks>
+        public string RemoteAddress
+        {
+            get => _remoteAddress;
+            set => _remoteAddress = value?.Trim() ?? string.Empty;
+        }
+        /// <summary>
+        /// The local address an <see cref="FishworksAddressing.IpAddress"/> server listens on: <c>ip</c>, <c>[ipv6]</c> or <c>localhost</c>.
+        /// </summary>
+        /// <remarks>Empty listens on every interface. Applied at the next server start.</remarks>
+        public string BindAddress
+        {
+            get => _bindAddress;
+            set => _bindAddress = value?.Trim() ?? string.Empty;
+        }
+        /// <summary>
+        /// True to carry <see cref="FishworksAddressing.SteamId"/> links over Valve's relay only, so no peer learns another's IP address.
+        /// </summary>
+        /// <remarks>
+        /// Turns Steam's ICE off on the listen socket and on the client's link, so Steam shares no address and never tries a direct route.
+        /// Off leaves the choice to Steam, which follows each player's own Steam setting and can then connect two players directly for
+        /// a lower ping. The other addressings are unaffected. Applied to links opened after it is set; read
+        /// <see cref="SteamLinkStatus.IsRelayed"/> to see what a link did.
+        /// </remarks>
+        public bool RelayOnlyEnabled
+        {
+            get => _relayOnlyEnabled;
+            set => _relayOnlyEnabled = value;
+        }
+        /// <summary>
+        /// The fake address Steam granted this <see cref="FishworksAddressing.FakeIp"/> server, such as <c>169.254.12.34:27015</c>, which
+        /// clients set as their <see cref="RemoteAddress"/>.
+        /// </summary>
+        /// <remarks>Empty until Steam grants one, and again once the server stops. See <see cref="FakeAddressChanged"/>.</remarks>
+        public string FakeAddress { get; private set; } = string.Empty;
+        /// <summary>
         /// True to run the server on Steam's game server interface, initialized by <c>GameServer.Init</c>, rather than the logged-in
         /// user's, initialized by <c>SteamAPI.Init</c>.
         /// </summary>
@@ -79,6 +141,27 @@ namespace Fishworks
             get => _connectingTimeoutSeconds;
             set => _connectingTimeoutSeconds = Math.Max(0, value);
         }
+        /// <summary>
+        /// True to have the server tell every client the SteamID of every other client once FishNet authenticates it, read from <see cref="SharedSteamIds"/>.
+        /// </summary>
+        /// <remarks>
+        /// Off registers and sends nothing; the server still reads each client's SteamID from <see cref="TryGetSteamId"/>. Set it the same
+        /// on the server and every client, before starting. Turning it off forgets every client.
+        /// </remarks>
+        public bool ShareSteamIdsEnabled
+        {
+            get => _shareSteamIdsEnabled;
+            set
+            {
+                _shareSteamIdsEnabled = value;
+
+                ApplySharing();
+            }
+        }
+        /// <summary>
+        /// The SteamID of every client, as this peer knows it, while <see cref="ShareSteamIdsEnabled"/> is on; empty while it is off.
+        /// </summary>
+        public SharedSteamIds SharedSteamIds { get; } = new();
         /// <summary>
         /// Why the client last stopped, as this side decided or as the server sent it, or <see cref="DisconnectReason.None"/> before it first stopped.
         /// </summary>
@@ -130,17 +213,41 @@ namespace Fishworks
         /// </summary>
         public const ushort DefaultPort = 27015;
         /// <summary>
+        /// How the server is reached and listens.
+        /// </summary>
+        [SerializeField]
+        [Tooltip("How the server is reached. Steam ID goes through Valve's relay network by SteamID64; IP Address dials an IPv4 or IPv6 address directly; Fake IP reaches a game server by the fake address Steam granted it, so its real IP stays hidden.")]
+        private FishworksAddressing _addressing = FishworksAddressing.SteamId;
+        /// <summary>
         /// The SteamID64 of the server a client connects to.
         /// </summary>
         [SerializeField]
-        [Tooltip("The SteamID64 of the server a client connects to, such as 76561198012345678.")]
+        [Tooltip("Steam ID only. The SteamID64 a client connects to, such as 76561198012345678. Zero, or any value while this peer runs a server, joins this peer's own server.")]
         private ulong _remoteSteamId = UnsetSteamId;
         /// <summary>
-        /// The Steam virtual port the server listens on and the client connects to.
+        /// The address a client connects to by IP address or fake IP.
         /// </summary>
         [SerializeField]
-        [Tooltip("The Steam virtual port the server listens on and clients connect to. Server and clients must agree.")]
+        [Tooltip("IP Address and Fake IP. The ip, ip:port, [ipv6]:port or localhost a client connects to. Host names are not looked up. Empty joins this peer's own server.")]
+        private string _remoteAddress = string.Empty;
+        /// <summary>
+        /// The Steam virtual port by Steam ID, or the UDP port an IP address server listens on and clients dial.
+        /// </summary>
+        [SerializeField]
+        [Tooltip("Steam's virtual port by Steam ID, or the UDP port an IP Address server listens on and clients dial. Server and clients must agree. Fake IP ignores it.")]
         private ushort _port = DefaultPort;
+        /// <summary>
+        /// The local address an IP address server listens on.
+        /// </summary>
+        [SerializeField]
+        [Tooltip("IP Address servers only. The local IPv4 or IPv6 address, or localhost, to listen on. Empty listens on every interface.")]
+        private string _bindAddress = string.Empty;
+        /// <summary>
+        /// True to carry Steam ID links over Valve's relay only.
+        /// </summary>
+        [SerializeField]
+        [Tooltip("Steam ID only. Carry links over Valve's relay only, so no peer learns another's IP. Off lets Steam connect players directly for a lower ping.")]
+        private bool _relayOnlyEnabled = true;
         /// <summary>
         /// The most clients the server holds at once, counting those still connecting.
         /// </summary>
@@ -165,6 +272,12 @@ namespace Fishworks
         [SerializeField]
         [Tooltip("Run the server on Steam's game server interface, which needs GameServer.Init, rather than the logged-in user's. The client always uses the user's.")]
         private bool _gameServerEnabled;
+        /// <summary>
+        /// True to have the server tell every client the SteamID of every other client.
+        /// </summary>
+        [SerializeField]
+        [Tooltip("Tells every client the SteamID of every other client once FishNet authenticates it, read from SharedSteamIds. Off registers and sends nothing; the server still reads each client's SteamID from TryGetSteamId. Set it the same on the server and every client.")]
+        private bool _shareSteamIdsEnabled;
 
         /// <inheritdoc/>
         public override void HandleClientConnectionState(ClientConnectionStateArgs connectionStateArgs) => OnClientConnectionState?.Invoke(connectionStateArgs);
@@ -224,57 +337,93 @@ namespace Fishworks
         /// <summary>
         /// Sets the server a client connects to.
         /// </summary>
-        /// <param name="address">The server's SteamID64, such as <c>76561198012345678</c>; empty clears it.</param>
-        /// <remarks>Text that is not a SteamID64 is logged and leaves <see cref="RemoteSteamId"/> unchanged. Applied at the next client start.</remarks>
+        /// <param name="address">
+        /// The server's SteamID64, such as <c>76561198012345678</c>, when <see cref="Addressing"/> is <see cref="FishworksAddressing.SteamId"/>;
+        /// otherwise its address, such as <c>203.0.113.7:27015</c> or <c>[2001:db8::7]:27015</c>. Empty clears it.
+        /// </param>
+        /// <remarks>
+        /// By Steam ID, text that is not a SteamID64 is logged and leaves <see cref="RemoteSteamId"/> unchanged. By address the text is
+        /// read when the client starts. Applied at the next client start.
+        /// </remarks>
         public override void SetClientAddress(string address)
         {
-            if (string.IsNullOrWhiteSpace(address))
+            if (_addressing is not FishworksAddressing.SteamId)
+                RemoteAddress = address;
+            else if (string.IsNullOrWhiteSpace(address))
                 _remoteSteamId = UnsetSteamId;
             else if (ulong.TryParse(address.Trim(), out ulong steamId))
                 _remoteSteamId = steamId;
             else
-                LogUnattached($"[{address}] is not a SteamID64, such as 76561198012345678.", isError: true);
+                LogUnattached($"[{address}] is not a SteamID64, such as 76561198012345678. Set Addressing to IP Address or Fake IP to join by address.", isError: true);
         }
 
         /// <summary>
         /// Gets the server a client connects to.
         /// </summary>
-        /// <returns>The server's SteamID64 as text, <c>0</c> while none is set.</returns>
-        public override string GetClientAddress() => _remoteSteamId.ToString();
+        /// <returns>The server's SteamID64 as text by Steam ID, <c>0</c> while none is set, otherwise <see cref="RemoteAddress"/>.</returns>
+        public override string GetClientAddress() => _addressing is FishworksAddressing.SteamId ? _remoteSteamId.ToString() : _remoteAddress;
 
         /// <summary>
-        /// Takes no bind address: a Steam ID server listens by its identity, not on a local address.
+        /// Sets <see cref="BindAddress"/> when <see cref="Addressing"/> is <see cref="FishworksAddressing.IpAddress"/>; the other addressings listen by identity.
         /// </summary>
-        /// <param name="address">The address, which is logged and not used unless it is empty.</param>
-        /// <param name="addressType">Ignored.</param>
+        /// <param name="address">The address; by Steam ID or Fake IP it is logged and not used unless it is empty.</param>
+        /// <param name="addressType">Ignored: the transport listens on one address, so the IPv4 and IPv6 values are the same field.</param>
         public override void SetServerBindAddress(string address, IPAddressType addressType)
         {
-            if (!string.IsNullOrEmpty(address))
-                LogUnattached($"The bind address [{address}] is not used: a Steam ID server listens by its identity, not on a local address.", isError: false);
+            if (_addressing is FishworksAddressing.IpAddress)
+                BindAddress = address;
+            else if (!string.IsNullOrEmpty(address))
+                LogUnattached($"The bind address [{address}] is not used: only an IP Address server listens on a local address.", isError: false);
         }
 
         /// <summary>
-        /// Gets the server's bind address, which a Steam ID server does not have.
+        /// Gets the server's bind address.
         /// </summary>
         /// <param name="addressType">Ignored.</param>
-        /// <returns>An empty string.</returns>
-        public override string GetServerBindAddress(IPAddressType addressType) => string.Empty;
+        /// <returns><see cref="BindAddress"/> by IP address, otherwise an empty string, because the other addressings listen by identity.</returns>
+        public override string GetServerBindAddress(IPAddressType addressType) => _addressing is FishworksAddressing.IpAddress ? _bindAddress : string.Empty;
 
         /// <summary>
-        /// Sets the Steam virtual port the server listens on and the client connects to; both sides have to agree on it.
+        /// Sets the Steam virtual port by Steam ID, or the UDP port by IP Address, that the server listens on and the client connects to; both sides have to agree on it.
         /// </summary>
-        /// <param name="port">The virtual port.</param>
-        /// <remarks>Applied at the next start of either side.</remarks>
+        /// <param name="port">The port.</param>
+        /// <remarks>Fake IP ignores it. Applied at the next start of either side.</remarks>
         public override void SetPort(ushort port) => _port = port;
 
         /// <inheritdoc/>
         public override ushort GetPort() => _port;
 
         /// <summary>
+        /// Starts or stops <see cref="SharedSteamIds"/> to match <see cref="ShareSteamIdsEnabled"/>, once a NetworkManager has initialized this transport.
+        /// </summary>
+        private void ApplySharing() => SharedSteamIds.SetNetworkManager(_shareSteamIdsEnabled ? NetworkManager : null);
+
+        /// <summary>
         /// Hands the idle timeout to every open link, once it has changed.
         /// </summary>
         /// <remarks>Without Steamworks.NET there are no links, so the call compiles away.</remarks>
         partial void ApplyIdleTimeout();
+
+        /// <summary>
+        /// Records <see cref="FakeAddress"/> and raises <see cref="FakeAddressChanged"/> when it changes.
+        /// </summary>
+        /// <param name="fakeAddress">The fake address, or an empty string to clear it.</param>
+        internal void SetFakeAddress(string fakeAddress)
+        {
+            if (fakeAddress == FakeAddress)
+                return;
+
+            FakeAddress = fakeAddress;
+
+            try
+            {
+                FakeAddressChanged?.Invoke(fakeAddress);
+            }
+            catch (Exception exception)
+            {
+                LogUnattached($"A {nameof(FakeAddressChanged)} handler threw for the fake address [{fakeAddress}]: [{exception}].", isError: true);
+            }
+        }
 
         /// <summary>
         /// Logs a message, to FishNet's log once a NetworkManager initialized this transport and to Unity's console before then.

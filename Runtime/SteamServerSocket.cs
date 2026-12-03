@@ -15,8 +15,8 @@ using Steamworks;
 namespace Fishworks
 {
     /// <summary>
-    /// The server half of <see cref="FishworksTransport"/>: a Steam listen socket reached by this peer's SteamID, the clients it admitted,
-    /// and the host's own client paired in process.
+    /// The server half of <see cref="FishworksTransport"/>: a Steam listen socket reached as <see cref="FishworksTransport.Addressing"/>
+    /// says, by this peer's SteamID, an IP address or a fake IP, the clients it admitted, and the host's own client paired in process.
     /// </summary>
     /// <remarks>
     /// Runs on the game server interface when <see cref="FishworksTransport.GameServerEnabled"/> is on, otherwise on the user's. Every
@@ -74,9 +74,20 @@ namespace Fishworks
         /// </summary>
         private readonly Dictionary<int, ulong> _steamIdsById = new();
         /// <summary>
+        /// The FishNet connection id of each admitted client, the host's own included, by its SteamID64.
+        /// </summary>
+        /// <remarks>
+        /// Kept in step with <see cref="_steamIdsById"/>. A SteamID64 held by two links at once, which Steam allows a player, maps to the newer.
+        /// </remarks>
+        private readonly Dictionary<ulong, int> _idsBySteamId = new();
+        /// <summary>
         /// The reason FishNet gave for each client it is kicking, by connection id, held from its kick event until the drop that follows.
         /// </summary>
         private readonly Dictionary<int, KickReason> _kickReasonsById = new();
+        /// <summary>
+        /// The clients FishNet's authentication refused, held from the refusal until the drop that follows.
+        /// </summary>
+        private readonly HashSet<int> _refusedIds = new();
         /// <summary>
         /// Admitted clients whose links Steam has closed, and whose drop is due on the next incoming pass.
         /// </summary>
@@ -152,6 +163,10 @@ namespace Fishworks
         /// </summary>
         /// <remarks>Long enough for Steam to send a close again when the first is lost on the way.</remarks>
         private const int ListenSocketRetireMilliseconds = 1000;
+        /// <summary>
+        /// The index of the one fake port the server asks Steam for.
+        /// </summary>
+        private const int FakePortIndex = 0;
 
         /// <summary>
         /// Creates a new instance.
@@ -160,7 +175,8 @@ namespace Fishworks
         public SteamServerSocket(FishworksTransport transport) => _transport = transport;
 
         /// <summary>
-        /// Opens the listen socket and poll group on the interface <see cref="FishworksTransport.GameServerEnabled"/> picks.
+        /// Opens the listen socket for <see cref="FishworksTransport.Addressing"/> and a poll group, on the interface
+        /// <see cref="FishworksTransport.GameServerEnabled"/> picks.
         /// </summary>
         /// <returns><see langword="true"/> when the server started.</returns>
         public bool Start()
@@ -182,21 +198,25 @@ namespace Fishworks
             _sendBatch.NetworkingInterface = steamNetworkingInterface;
             _idPool.Reset();
 
-            ListenSocket = steamNetworkingInterface.CreateListenSocketP2P(_transport.GetPort(), _transport.CreateOptions());
+            ListenSocket = CreateListenSocket(steamNetworkingInterface);
             _pollGroup = steamNetworkingInterface.CreatePollGroup();
 
             if (!IsListening || _pollGroup == HSteamNetPollGroup.Invalid)
             {
-                NetworkManager.LogError($"Steam could not open a listen socket on the [{InterfaceName}] interface. The game server interface needs GameServer.Init first.");
+                NetworkManager.LogError($"Steam could not open a [{_transport.Addressing}] listen socket on the [{InterfaceName}] interface. The game server interface needs GameServer.Init first.");
 
                 ReleaseListenSocket(isRetiring: false);
                 SetState(LocalConnectionState.Stopped);
+                _transport.SetFakeAddress(string.Empty);
 
                 return false;
             }
 
             SetState(LocalConnectionState.Started);
-            NetworkManager.Log($"Fishworks server listening on virtual port [{_transport.GetPort()}] on the [{InterfaceName}] interface.");
+            NetworkManager.Log($"Fishworks server listening by [{_transport.Addressing}]{DescribeListenTarget()} on the [{InterfaceName}] interface.");
+
+            if (steamNetworkingInterface == SteamNetworkingInterface.GameServer)
+                LogGameServerIdentity();
 
             return true;
         }
@@ -254,7 +274,14 @@ namespace Fishworks
         /// <remarks>The client is told it was kicked, with FishNet's reason, when FishNet's kick event named it first, and disconnected otherwise.</remarks>
         public bool StopConnection(int connectionId, bool immediately)
         {
-            LinkClose linkClose = _kickReasonsById.Remove(connectionId, out KickReason kickReason) ? LinkClose.FromLocal(DisconnectReason.Kicked, kickReason) : LinkClose.FromLocal(DisconnectReason.Disconnected);
+            LinkClose linkClose;
+
+            if (_kickReasonsById.Remove(connectionId, out KickReason kickReason))
+                linkClose = LinkClose.FromLocal(DisconnectReason.Kicked, kickReason);
+            else if (_refusedIds.Remove(connectionId))
+                linkClose = LinkClose.FromLocal(DisconnectReason.Refused);
+            else
+                linkClose = LinkClose.FromLocal(DisconnectReason.Disconnected);
 
             if (connectionId != ConnectionIdPool.UnsetId && connectionId == LoopbackId)
             {
@@ -278,6 +305,17 @@ namespace Fishworks
         {
             if (_steamIdsById.ContainsKey(connectionId))
                 _kickReasonsById[connectionId] = kickReason;
+        }
+
+        /// <summary>
+        /// Notes that FishNet's authentication refused a client, so the close that follows reads <see cref="DisconnectReason.Refused"/>.
+        /// </summary>
+        /// <param name="connectionId">The client.</param>
+        /// <remarks>A client already gone is not noted.</remarks>
+        public void RecordRefusal(int connectionId)
+        {
+            if (_steamIdsById.ContainsKey(connectionId))
+                _refusedIds.Add(connectionId);
         }
 
         /// <summary>
@@ -363,6 +401,10 @@ namespace Fishworks
                 return;
             }
 
+            // Applied before the status changes, which a grant has no bearing on, so the address is known as early as it can be.
+            while (State is LocalConnectionState.Started && _transport.FakeIpResults.TryDequeue(out SteamNetworkingFakeIPResult_t fakeIpResult))
+                ApplyFakeIpResult(fakeIpResult);
+
             while (State is LocalConnectionState.Started && _transport.ServerStatusChanges.TryDequeue(out SteamNetConnectionStatusChangedCallback_t statusChange))
                 ApplyStatusChange(statusChange);
 
@@ -420,6 +462,23 @@ namespace Fishworks
         public string GetConnectionAddress(int connectionId) => _steamIdsById.TryGetValue(connectionId, out ulong steamId) ? steamId.ToString() : string.Empty;
 
         /// <summary>
+        /// Gets the SteamID64 of a connected client, as Steam authenticated its link.
+        /// </summary>
+        /// <param name="connectionId">The client.</param>
+        /// <param name="steamId">The SteamID64, this peer's own for the host's client.</param>
+        /// <returns><see langword="true"/> when the client is connected to this server.</returns>
+        public bool TryGetSteamId(int connectionId, out ulong steamId) => _steamIdsById.TryGetValue(connectionId, out steamId);
+
+        /// <summary>
+        /// Gets the connection id of the client playing as a SteamID64.
+        /// </summary>
+        /// <param name="steamId">The SteamID64, this peer's own for the host's client.</param>
+        /// <param name="connectionId">The client's connection id.</param>
+        /// <returns><see langword="true"/> when a client with that SteamID64 is connected to this server.</returns>
+        /// <remarks>When several links share the SteamID64, such as a player rejoining before the old link has died, this is the most recently recorded one, or another still connected once that one leaves.</remarks>
+        public bool TryGetConnectionId(ulong steamId, out int connectionId) => _idsBySteamId.TryGetValue(steamId, out connectionId);
+
+        /// <summary>
         /// Reads Steam's live status of a client's link.
         /// </summary>
         /// <param name="connectionId">The client.</param>
@@ -470,7 +529,7 @@ namespace Fishworks
                 return false;
 
             LoopbackId = connectionId;
-            _steamIdsById[connectionId] = steamId;
+            RecordSteamId(connectionId, steamId);
 
             _transport.HandleRemoteConnectionState(new(RemoteConnectionState.Started, connectionId, _transport.Index));
 
@@ -502,11 +561,136 @@ namespace Fishworks
             {
                 LoopbackId = ConnectionIdPool.UnsetId;
                 _fromHostClient.Clear();
-                _steamIdsById.Remove(connectionId);
+                ForgetSteamId(connectionId);
                 _kickReasonsById.Remove(connectionId);
+                _refusedIds.Remove(connectionId);
                 _idPool.Return(connectionId);
                 _isUnpairingLoopback = false;
             }
+        }
+
+        /// <summary>
+        /// Opens the listen socket for <see cref="FishworksTransport.Addressing"/>.
+        /// </summary>
+        /// <param name="steamNetworkingInterface">The interface to open it on.</param>
+        /// <returns>The socket, or <see cref="HSteamListenSocket.Invalid"/> when Steam refused or the bind address could not be read.</returns>
+        private HSteamListenSocket CreateListenSocket(SteamNetworkingInterface steamNetworkingInterface)
+        {
+            SteamNetworkingConfigValue_t[] options = _transport.CreateOptions();
+
+            switch (_transport.Addressing)
+            {
+                case FishworksAddressing.IpAddress:
+                {
+                    if (!TryCreateBindAddress(out SteamNetworkingIPAddr localAddress))
+                        return HSteamListenSocket.Invalid;
+
+                    return steamNetworkingInterface.CreateListenSocketIP(ref localAddress, options);
+                }
+                case FishworksAddressing.FakeIp:
+                    RequestFakeIp(steamNetworkingInterface);
+
+                    return steamNetworkingInterface.CreateListenSocketP2PFakeIP(FakePortIndex, options);
+                case FishworksAddressing.SteamId:
+                default:
+                    return steamNetworkingInterface.CreateListenSocketP2P(_transport.GetPort(), options);
+            }
+        }
+
+        /// <summary>
+        /// Builds the address an <see cref="FishworksAddressing.IpAddress"/> server binds, from <see cref="FishworksTransport.BindAddress"/> and the port.
+        /// </summary>
+        /// <param name="localAddress">The address to bind.</param>
+        /// <returns><see langword="true"/> when the bind address could be read.</returns>
+        /// <remarks>The server always listens on the transport's port, even when the bind address names a port of its own.</remarks>
+        private bool TryCreateBindAddress(out SteamNetworkingIPAddr localAddress)
+        {
+            string bindAddress = _transport.BindAddress;
+            ushort port = _transport.GetPort();
+
+            if (!FishworksTransport.TryParseIpAddress(bindAddress, port, out localAddress))
+            {
+                NetworkManager.LogError($"Steam could not read the bind address [{bindAddress}]. Use an IPv4 or IPv6 address, or localhost; host names are not looked up.");
+
+                return false;
+            }
+
+            localAddress.m_port = port;
+
+            return true;
+        }
+
+        /// <summary>
+        /// Asks Steam for a fake address, or adopts the one this process was already granted.
+        /// </summary>
+        /// <param name="steamNetworkingInterface">The interface the server runs on.</param>
+        /// <remarks>
+        /// Steam grants one fake address per interface for the life of the process and refuses a second request, so a restarted server
+        /// reads the earlier grant instead. Either way the result is only queued, so the incoming pass applies it once the server is started.
+        /// </remarks>
+        private void RequestFakeIp(SteamNetworkingInterface steamNetworkingInterface)
+        {
+            if (steamNetworkingInterface.BeginAsyncRequestFakeIP(portCount: 1))
+            {
+                NetworkManager.Log($"Steam accepted the fake address request on the [{InterfaceName}] interface; the grant follows.");
+
+                return;
+            }
+
+            steamNetworkingInterface.GetFakeIP(FakePortIndex, out SteamNetworkingFakeIPResult_t fakeIpResult);
+
+            if (fakeIpResult.m_eResult is EResult.k_EResultOK)
+                _transport.FakeIpResults.Enqueue(fakeIpResult);
+            else if (fakeIpResult.m_eResult is EResult.k_EResultBusy)
+                NetworkManager.Log($"Steam is still granting the fake address requested on the [{InterfaceName}] interface; the grant follows.");
+            else
+                NetworkManager.LogError($"Steam refused the fake address request on the [{InterfaceName}] interface, and holds no earlier grant: [{fakeIpResult.m_eResult}]. Clients cannot reach this server by one.");
+        }
+
+        /// <summary>
+        /// Records and logs the fake address Steam granted this server.
+        /// </summary>
+        /// <param name="fakeIpResult">Steam's answer.</param>
+        private void ApplyFakeIpResult(SteamNetworkingFakeIPResult_t fakeIpResult)
+        {
+            if (fakeIpResult.m_eResult is not EResult.k_EResultOK)
+            {
+                NetworkManager.LogError($"Steam did not grant a fake address: [{fakeIpResult.m_eResult}]. Clients cannot reach this server by one.");
+
+                return;
+            }
+
+            uint ip = fakeIpResult.m_unIP;
+            string fakeAddress = $"{ip >> 24}.{(ip >> 16) & 0xFF}.{(ip >> 8) & 0xFF}.{ip & 0xFF}:{fakeIpResult.m_unPorts[FakePortIndex]}";
+
+            NetworkManager.Log($"Steam granted this server the fake address [{fakeAddress}].");
+            _transport.SetFakeAddress(fakeAddress);
+        }
+
+        /// <summary>
+        /// Names what the server listens on, for the start log.
+        /// </summary>
+        /// <returns>The target as a suffix, such as <c> on virtual port [27015]</c>, or an empty string when there is none to name.</returns>
+        private string DescribeListenTarget()
+        {
+            return _transport.Addressing switch
+            {
+                FishworksAddressing.IpAddress => $" on [{(string.IsNullOrEmpty(_transport.BindAddress) ? "every interface" : _transport.BindAddress)}] port [{_transport.GetPort()}]",
+                FishworksAddressing.FakeIp => ", the fake address following once Steam grants it",
+                _ => $" on virtual port [{_transport.GetPort()}]"
+            };
+        }
+
+        /// <summary>
+        /// Logs the SteamID clients reach a server on the game server interface by, or warns while it is not logged on to Steam.
+        /// </summary>
+        /// <remarks>A game server that is not logged on has no SteamID yet, and a client cannot connect to it by one until it is.</remarks>
+        private void LogGameServerIdentity()
+        {
+            if (SteamGameServer.BLoggedOn())
+                NetworkManager.Log($"The game server's SteamID is [{SteamGameServer.GetSteamID().m_SteamID}].");
+            else
+                NetworkManager.LogWarning("The game server is not logged on to Steam yet, so it has no SteamID. Wait for GameServer to log on before clients connect by Steam ID.");
         }
 
         /// <summary>
@@ -543,6 +727,9 @@ namespace Fishworks
 
             ReleaseListenSocket(isRetiring: true);
             SetState(LocalConnectionState.Stopped);
+
+            // Raised after the server has stopped, and again with the same address once a restarted server is granted it.
+            _transport.SetFakeAddress(string.Empty);
 
             return true;
         }
@@ -675,12 +862,19 @@ namespace Fishworks
         }
 
         /// <summary>
-        /// Accepts a client asking to connect, unless the server is full or <see cref="FishworksTransport.ConnectingClientFilter"/> refuses it.
+        /// Accepts a client asking to connect, unless it has no SteamID, the server is full or <see cref="FishworksTransport.ConnectingClientFilter"/> refuses it.
         /// </summary>
         /// <param name="steamConnection">The Steam connection asking.</param>
-        /// <param name="steamId">Who it is, as Steam authenticated it.</param>
+        /// <param name="steamId">Who it is, as Steam authenticated it, or 0 when its identity is not a SteamID.</param>
         private void AcceptOrRefuse(HSteamNetConnection steamConnection, ulong steamId)
         {
+            if (steamId == 0)
+            {
+                Refuse(steamConnection, steamId, LinkClose.FromLocal(DisconnectReason.Refused, text: "The client has no SteamID."));
+
+                return;
+            }
+
             // The host's own client takes one place, and so does each client accepted but still connecting.
             int heldPlaceCount = _steamConnectionsById.Count + _joiningSteamIds.Count + (LoopbackId != ConnectionIdPool.UnsetId ? 1 : 0);
 
@@ -799,7 +993,7 @@ namespace Fishworks
 
             _idsBySteamConnection[steamConnection] = connectionId;
             _steamConnectionsById[connectionId] = steamConnection;
-            _steamIdsById[connectionId] = steamId;
+            RecordSteamId(connectionId, steamId);
 
             // Messages that arrived before admission move into the group with the connection, so none are lost.
             NetworkingInterface.SetConnectionPollGroup(steamConnection, _pollGroup);
@@ -824,8 +1018,10 @@ namespace Fishworks
                 return false;
 
             _idsBySteamConnection.Remove(steamConnection);
-            _steamIdsById.Remove(connectionId, out ulong steamId);
+            _steamIdsById.TryGetValue(connectionId, out ulong steamId);
+            ForgetSteamId(connectionId);
             _kickReasonsById.Remove(connectionId);
+            _refusedIds.Remove(connectionId);
 
             bool isDeparted = _departedSteamConnections.Remove(steamConnection);
 
@@ -877,8 +1073,9 @@ namespace Fishworks
                 return;
 
             _steamConnectionsById.Remove(connectionId);
-            _steamIdsById.Remove(connectionId);
+            ForgetSteamId(connectionId);
             _kickReasonsById.Remove(connectionId);
+            _refusedIds.Remove(connectionId);
 
             _transport.HandleRemoteConnectionState(new(RemoteConnectionState.Stopped, connectionId, _transport.Index));
             _idPool.Return(connectionId);
@@ -915,7 +1112,9 @@ namespace Fishworks
             _idsBySteamConnection.Clear();
             _steamConnectionsById.Clear();
             _steamIdsById.Clear();
+            _idsBySteamId.Clear();
             _kickReasonsById.Clear();
+            _refusedIds.Clear();
             _departedSteamConnections.Clear();
             _joiningSteamIds.Clear();
             _refusedSteamConnections.Clear();
@@ -923,6 +1122,41 @@ namespace Fishworks
             _sendBatch.Clear();
             _fromHostClient.Clear();
             _transport.ServerStatusChanges.Clear();
+            _transport.FakeIpResults.Clear();
+        }
+
+        /// <summary>
+        /// Records a client's SteamID64 in both lookups.
+        /// </summary>
+        /// <param name="connectionId">The client.</param>
+        /// <param name="steamId">Its SteamID64.</param>
+        private void RecordSteamId(int connectionId, ulong steamId)
+        {
+            _steamIdsById[connectionId] = steamId;
+            _idsBySteamId[steamId] = connectionId;
+        }
+
+        /// <summary>
+        /// Forgets a client's SteamID64 in both lookups, leaving the reverse one alone when another link of the same player holds it.
+        /// </summary>
+        /// <param name="connectionId">The client.</param>
+        /// <remarks>When the reverse lookup pointed at this client and another link of the same SteamID64 is still connected, it is pointed at that one instead.</remarks>
+        private void ForgetSteamId(int connectionId)
+        {
+            if (!_steamIdsById.Remove(connectionId, out ulong steamId) || !_idsBySteamId.TryGetValue(steamId, out int recordedConnectionId) || recordedConnectionId != connectionId)
+                return;
+
+            _idsBySteamId.Remove(steamId);
+
+            foreach (KeyValuePair<int, ulong> steamIdById in _steamIdsById)
+            {
+                if (steamIdById.Value != steamId)
+                    continue;
+
+                _idsBySteamId[steamId] = steamIdById.Key;
+
+                break;
+            }
         }
 
         /// <summary>
