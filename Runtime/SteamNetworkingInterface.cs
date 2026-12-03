@@ -4,6 +4,7 @@
 #endif
 #if FISHWORKS_STEAMWORKS_ENABLED
 using System;
+using System.Runtime.InteropServices;
 using Steamworks;
 
 namespace Fishworks
@@ -42,6 +43,54 @@ namespace Fishworks
             catch (InvalidOperationException)
             {
                 return true;
+            }
+        }
+
+        /// <summary>
+        /// Sets an integer option on one open connection.
+        /// </summary>
+        /// <param name="steamConnection">The connection.</param>
+        /// <param name="configValue">The option.</param>
+        /// <param name="value">Its value.</param>
+        /// <returns><see langword="true"/> when Steam took the value.</returns>
+        /// <remarks>Steamworks.NET takes the value by pointer, so it is written to native memory for the call; this is not for a hot path.</remarks>
+        public bool SetConnectionConfigValue(HSteamNetConnection steamConnection, ESteamNetworkingConfigValue configValue, int value)
+        {
+            IntPtr valuePointer = Marshal.AllocHGlobal(sizeof(int));
+
+            try
+            {
+                Marshal.WriteInt32(valuePointer, value);
+
+                return SetConfigValue(configValue, ESteamNetworkingConfigScope.k_ESteamNetworkingConfig_Connection, new IntPtr(steamConnection.m_HSteamNetConnection), ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Int32, valuePointer);
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(valuePointer);
+            }
+        }
+
+        /// <summary>
+        /// Reads an integer option's process-wide value, which connections take unless they set their own.
+        /// </summary>
+        /// <param name="configValue">The option.</param>
+        /// <param name="value">Its value.</param>
+        /// <returns><see langword="true"/> when Steam reported an integer value.</returns>
+        public bool TryGetGlobalConfigValue(ESteamNetworkingConfigValue configValue, out int value)
+        {
+            IntPtr valuePointer = Marshal.AllocHGlobal(sizeof(int));
+
+            try
+            {
+                ulong valueBytes = sizeof(int);
+                ESteamNetworkingGetConfigValueResult result = GetConfigValue(configValue, ESteamNetworkingConfigScope.k_ESteamNetworkingConfig_Global, IntPtr.Zero, out ESteamNetworkingConfigDataType dataType, valuePointer, ref valueBytes);
+                value = Marshal.ReadInt32(valuePointer);
+
+                return result is ESteamNetworkingGetConfigValueResult.k_ESteamNetworkingGetConfigValue_OK or ESteamNetworkingGetConfigValueResult.k_ESteamNetworkingGetConfigValue_OKInherited && dataType is ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Int32;
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(valuePointer);
             }
         }
 
@@ -140,6 +189,27 @@ namespace Fishworks
         /// <returns>Steam's result.</returns>
         public abstract EResult GetConnectionRealTimeStatus(HSteamNetConnection steamConnection, out SteamNetConnectionRealTimeStatus_t realTimeStatus);
         /// <summary>
+        /// Sets an option at a scope.
+        /// </summary>
+        /// <param name="configValue">The option.</param>
+        /// <param name="scope">The scope it is set at.</param>
+        /// <param name="scopeObject">The handle the scope names, such as a connection, or zero for the global scope.</param>
+        /// <param name="dataType">The type <paramref name="valuePointer"/> points at.</param>
+        /// <param name="valuePointer">The value.</param>
+        /// <returns><see langword="true"/> when Steam took the value.</returns>
+        public abstract bool SetConfigValue(ESteamNetworkingConfigValue configValue, ESteamNetworkingConfigScope scope, IntPtr scopeObject, ESteamNetworkingConfigDataType dataType, IntPtr valuePointer);
+        /// <summary>
+        /// Reads an option at a scope.
+        /// </summary>
+        /// <param name="configValue">The option.</param>
+        /// <param name="scope">The scope it is read at.</param>
+        /// <param name="scopeObject">The handle the scope names, such as a connection, or zero for the global scope.</param>
+        /// <param name="dataType">The type Steam wrote.</param>
+        /// <param name="valuePointer">Where Steam writes the value.</param>
+        /// <param name="valueBytes">The room at <paramref name="valuePointer"/>, then the bytes Steam wrote.</param>
+        /// <returns>Steam's result.</returns>
+        public abstract ESteamNetworkingGetConfigValueResult GetConfigValue(ESteamNetworkingConfigValue configValue, ESteamNetworkingConfigScope scope, IntPtr scopeObject, out ESteamNetworkingConfigDataType dataType, IntPtr valuePointer, ref ulong valueBytes);
+        /// <summary>
         /// Registers for connection status changes on this interface.
         /// </summary>
         /// <param name="dispatchDelegate">The handler.</param>
@@ -194,6 +264,10 @@ namespace Fishworks
                 return SteamNetworkingSockets.GetConnectionRealTimeStatus(steamConnection, ref realTimeStatus, nLanes: 0, ref laneStatus);
             }
             /// <inheritdoc/>
+            public override bool SetConfigValue(ESteamNetworkingConfigValue configValue, ESteamNetworkingConfigScope scope, IntPtr scopeObject, ESteamNetworkingConfigDataType dataType, IntPtr valuePointer) => SteamNetworkingUtils.SetConfigValue(configValue, scope, scopeObject, dataType, valuePointer);
+            /// <inheritdoc/>
+            public override ESteamNetworkingGetConfigValueResult GetConfigValue(ESteamNetworkingConfigValue configValue, ESteamNetworkingConfigScope scope, IntPtr scopeObject, out ESteamNetworkingConfigDataType dataType, IntPtr valuePointer, ref ulong valueBytes) => SteamNetworkingUtils.GetConfigValue(configValue, scope, scopeObject, out dataType, valuePointer, ref valueBytes);
+            /// <inheritdoc/>
             public override Callback<SteamNetConnectionStatusChangedCallback_t> CreateStatusChangedCallback(Callback<SteamNetConnectionStatusChangedCallback_t>.DispatchDelegate dispatchDelegate) => Callback<SteamNetConnectionStatusChangedCallback_t>.Create(dispatchDelegate);
         }
 
@@ -238,6 +312,10 @@ namespace Fishworks
 
                 return SteamGameServerNetworkingSockets.GetConnectionRealTimeStatus(steamConnection, ref realTimeStatus, nLanes: 0, ref laneStatus);
             }
+            /// <inheritdoc/>
+            public override bool SetConfigValue(ESteamNetworkingConfigValue configValue, ESteamNetworkingConfigScope scope, IntPtr scopeObject, ESteamNetworkingConfigDataType dataType, IntPtr valuePointer) => SteamGameServerNetworkingUtils.SetConfigValue(configValue, scope, scopeObject, dataType, valuePointer);
+            /// <inheritdoc/>
+            public override ESteamNetworkingGetConfigValueResult GetConfigValue(ESteamNetworkingConfigValue configValue, ESteamNetworkingConfigScope scope, IntPtr scopeObject, out ESteamNetworkingConfigDataType dataType, IntPtr valuePointer, ref ulong valueBytes) => SteamGameServerNetworkingUtils.GetConfigValue(configValue, scope, scopeObject, out dataType, valuePointer, ref valueBytes);
             /// <inheritdoc/>
             public override Callback<SteamNetConnectionStatusChangedCallback_t> CreateStatusChangedCallback(Callback<SteamNetConnectionStatusChangedCallback_t>.DispatchDelegate dispatchDelegate) => Callback<SteamNetConnectionStatusChangedCallback_t>.CreateGameServer(dispatchDelegate);
         }

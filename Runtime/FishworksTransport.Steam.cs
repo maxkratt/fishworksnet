@@ -8,7 +8,10 @@ using System.Collections.Generic;
 using FishNet.Managing;
 using FishNet.Transporting;
 #if FISHWORKS_STEAMWORKS_ENABLED
+using FishNet.Connection;
+using FishNet.Managing.Server;
 using Steamworks;
+using UnityEngine;
 #endif
 
 namespace Fishworks
@@ -31,11 +34,18 @@ namespace Fishworks
         /// <summary>
         /// The server half, created when FishNet initializes this transport.
         /// </summary>
-        private SteamServerSocket _serverSocket;
+        /// <remarks>The client half reaches it to pair the host's own client in process.</remarks>
+        internal SteamServerSocket ServerSocket { get; private set; }
         /// <summary>
         /// The client half, created when FishNet initializes this transport.
         /// </summary>
-        private SteamClientSocket _clientSocket;
+        /// <remarks>The server half reaches it to hand the host's own client its packets in process.</remarks>
+        internal SteamClientSocket ClientSocket { get; private set; }
+        /// <summary>
+        /// The ServerManager whose kicks this transport listens for, or <see langword="null"/> while it listens to none.
+        /// </summary>
+        /// <remarks>Held so the same instance is unsubscribed from.</remarks>
+        private ServerManager _kickingServerManager;
         /// <summary>
         /// The registration for status changes on the user's interface, or <see langword="null"/> before either half first needed it.
         /// </summary>
@@ -71,40 +81,68 @@ namespace Fishworks
         {
             base.Initialize(networkManager, transportIndex);
 
-            _serverSocket = new(this);
-            _clientSocket = new(this);
+            ServerSocket = new(this);
+            ClientSocket = new(this);
+
+            StopListeningForKicks();
+
+            /* FishNet tells a transport only to drop a client, so the kick reason is taken from FishNet's kick event, which it raises just
+             * before the drop. Under a multiplexing transport the event names the multiplexer's ids rather than this transport's. */
+            if (networkManager.TransportManager.Transport != this)
+                return;
+
+            _kickingServerManager = networkManager.ServerManager;
+            _kickingServerManager.OnClientKick += OnClientKick;
         }
 
         /// <inheritdoc/>
         public override LocalConnectionState GetConnectionState(bool server)
         {
             // FishNet may ask before it has initialized the transport.
-            if (_serverSocket is null)
+            if (ServerSocket is null)
                 return LocalConnectionState.Stopped;
 
-            return server ? _serverSocket.State : _clientSocket.State;
+            return server ? ServerSocket.State : ClientSocket.State;
         }
 
         /// <inheritdoc/>
-        public override RemoteConnectionState GetConnectionState(int connectionId) => _serverSocket?.GetConnectionState(connectionId) ?? RemoteConnectionState.Stopped;
+        public override RemoteConnectionState GetConnectionState(int connectionId) => ServerSocket?.GetConnectionState(connectionId) ?? RemoteConnectionState.Stopped;
 
         /// <summary>
         /// Gets a client's SteamID64, as Steam authenticated its link.
         /// </summary>
         /// <param name="connectionId">The client's connection id.</param>
-        /// <returns>The SteamID64 as text, or an empty string when the client is not connected to this server.</returns>
-        public override string GetConnectionAddress(int connectionId) => _serverSocket?.GetConnectionAddress(connectionId) ?? string.Empty;
+        /// <returns>The SteamID64 as text, this peer's own for the host's client, or an empty string when the client is not connected to this server.</returns>
+        public override string GetConnectionAddress(int connectionId) => ServerSocket?.GetConnectionAddress(connectionId) ?? string.Empty;
+
+        /// <summary>
+        /// Reports whether a client is the host's own, paired with this peer's server in process rather than over Steam.
+        /// </summary>
+        /// <param name="connectionId">The client.</param>
+        /// <returns><see langword="true"/> only for the host's own client; every other client rides a Steam link.</returns>
+        public override bool IsLocalTransport(int connectionId) => ServerSocket is not null && connectionId != ConnectionIdPool.UnsetId && connectionId == ServerSocket.LoopbackId;
 
         /// <summary>
         /// Starts the server listening, or the client connecting to <see cref="RemoteSteamId"/>.
         /// </summary>
         /// <param name="server">True for the server, false for the client.</param>
         /// <returns><see langword="true"/> when the start began; a client is still connecting when this returns.</returns>
-        /// <remarks>Steam has to be initialized by the game first: <c>SteamAPI.Init</c>, or <c>GameServer.Init</c> for <see cref="GameServerEnabled"/>.</remarks>
-        public override bool StartConnection(bool server) => server ? _serverSocket.Start() : _clientSocket.Start();
+        /// <remarks>
+        /// Steam has to be initialized by the game first: <c>SteamAPI.Init</c>, or <c>GameServer.Init</c> for <see cref="GameServerEnabled"/>.
+        /// A client started while this peer's server runs pairs with it in process and needs no Steam link.
+        /// </remarks>
+        public override bool StartConnection(bool server) => server ? ServerSocket.Start() : ClientSocket.Start();
 
-        /// <inheritdoc/>
-        public override bool StopConnection(bool server) => server ? _serverSocket.Stop() : _clientSocket.Stop();
+        /// <summary>
+        /// Stops the server or the client.
+        /// </summary>
+        /// <param name="server">True for the server, false for the client.</param>
+        /// <returns><see langword="true"/> when that side was running.</returns>
+        /// <remarks>
+        /// Stopping the server drops every client, the host's own among them. The client hands Steam everything FishNet already sent it
+        /// and closes with linger, so a reliable message sent before the stop still reaches the server.
+        /// </remarks>
+        public override bool StopConnection(bool server) => server ? ServerSocket.Stop() : ClientSocket.Stop();
 
         /// <summary>
         /// Disconnects a remote client.
@@ -117,9 +155,10 @@ namespace Fishworks
         /// <returns><see langword="true"/> when the client was connected.</returns>
         /// <remarks>
         /// Every close lingers until Steam has delivered what it holds, because FishNet always passes <see langword="true"/>, even after
-        /// sending a client its last messages.
+        /// sending a client its last messages; the host's own client likewise reads what was sent to it first. The client reads why it was
+        /// dropped from <see cref="LastDisconnectReason"/>, with FishNet's kick reason after a kick.
         /// </remarks>
-        public override bool StopConnection(int connectionId, bool immediately) => _serverSocket.StopConnection(connectionId, immediately);
+        public override bool StopConnection(int connectionId, bool immediately) => ServerSocket.StopConnection(connectionId, immediately);
 
         /// <summary>
         /// Stops the client and the server, and drops this transport's Steam callback registrations.
@@ -127,8 +166,9 @@ namespace Fishworks
         /// <remarks>Runs on its own when the component is destroyed. Makes no Steam call once Steam has shut down.</remarks>
         public override void Shutdown()
         {
-            _clientSocket?.Stop();
-            _serverSocket?.Stop();
+            ClientSocket?.Stop();
+            ServerSocket?.Stop();
+            ServerSocket?.EndListenSocketRetirement();
 
             _clientStatusChangedCallback?.Dispose();
             _gameServerStatusChangedCallback?.Dispose();
@@ -143,18 +183,18 @@ namespace Fishworks
         }
 
         /// <inheritdoc/>
-        public override void SendToServer(byte channelId, ArraySegment<byte> segment) => _clientSocket.Send(channelId, segment);
+        public override void SendToServer(byte channelId, ArraySegment<byte> segment) => ClientSocket.Send(channelId, segment);
 
         /// <inheritdoc/>
-        public override void SendToClient(byte channelId, ArraySegment<byte> segment, int connectionId) => _serverSocket.Send(channelId, segment, connectionId);
+        public override void SendToClient(byte channelId, ArraySegment<byte> segment, int connectionId) => ServerSocket.Send(channelId, segment, connectionId);
 
         /// <inheritdoc/>
         public override void IterateIncoming(bool asServer)
         {
             if (asServer)
-                _serverSocket.IterateIncoming();
+                ServerSocket.IterateIncoming();
             else
-                _clientSocket.IterateIncoming();
+                ClientSocket.IterateIncoming();
         }
 
         /// <summary>
@@ -164,35 +204,35 @@ namespace Fishworks
         public override void IterateOutgoing(bool asServer)
         {
             if (asServer)
-                _serverSocket.IterateOutgoing();
+                ServerSocket.IterateOutgoing();
             else
-                _clientSocket.IterateOutgoing();
+                ClientSocket.IterateOutgoing();
         }
 
         /// <summary>
         /// Gets the share of packets lost on the way to this peer, from Steam's own measurement.
         /// </summary>
         /// <param name="asServer">True for the mean over every client's link, false for the client's link to its server.</param>
-        /// <returns>The loss, from 0 to 1, or 0 with no link Steam has measured.</returns>
+        /// <returns>The loss, from 0 to 1, or 0 with no link Steam has measured; the host's own client, paired in process, has none.</returns>
         /// <remarks>Steamworks.NET allocates about 80 bytes reading each link, so read it at a display's pace rather than every frame.</remarks>
-        public override float GetPacketLoss(bool asServer) => asServer ? _serverSocket.GetPacketLoss() : _clientSocket.GetPacketLoss();
+        public override float GetPacketLoss(bool asServer) => asServer ? ServerSocket.GetPacketLoss() : ClientSocket.GetPacketLoss();
 
         /// <summary>
         /// Reads Steam's live status of a client's link, on the server.
         /// </summary>
         /// <param name="connectionId">The client's connection id, as FishNet's <c>NetworkConnection.ClientId</c>.</param>
         /// <param name="linkStatus">The status.</param>
-        /// <returns><see langword="true"/> when the client is connected to this server and Steam reported its link.</returns>
+        /// <returns><see langword="true"/> when the client rides a Steam link to this server and Steam reported it; the host's own client has none.</returns>
         /// <remarks>Steamworks.NET allocates about 80 bytes for each read, so read it at a display's pace rather than every frame.</remarks>
-        public bool TryGetLinkStatus(int connectionId, out SteamLinkStatus linkStatus) => _serverSocket.TryGetLinkStatus(connectionId, out linkStatus);
+        public bool TryGetLinkStatus(int connectionId, out SteamLinkStatus linkStatus) => ServerSocket.TryGetLinkStatus(connectionId, out linkStatus);
 
         /// <summary>
         /// Reads Steam's live status of this client's link to its server.
         /// </summary>
         /// <param name="linkStatus">The status.</param>
-        /// <returns><see langword="true"/> when the client has a Steam link and Steam reported it.</returns>
+        /// <returns><see langword="true"/> when the client has a Steam link and Steam reported it; the host's own client has none.</returns>
         /// <remarks>Steamworks.NET allocates about 80 bytes for each read, so read it at a display's pace rather than every frame.</remarks>
-        public bool TryGetServerLinkStatus(out SteamLinkStatus linkStatus) => _clientSocket.TryGetLinkStatus(out linkStatus);
+        public bool TryGetServerLinkStatus(out SteamLinkStatus linkStatus) => ClientSocket.TryGetLinkStatus(out linkStatus);
 
         /// <summary>
         /// Checks an interface is initialized, registers for its callbacks, and starts relay discovery.
@@ -271,13 +311,69 @@ namespace Fishworks
         }
 
         /// <summary>
-        /// Logs why Steam closed a link, which FishNet's state change does not carry.
+        /// Logs why a link closed, which FishNet's state change does not carry.
         /// </summary>
-        /// <param name="connectionInfo">Steam's description of the closed link.</param>
-        /// <param name="subject">What the link was, for the message.</param>
-        internal void LogClosed(SteamNetConnectionInfo_t connectionInfo, string subject)
+        /// <param name="subject">The other end of the link, for the message, such as <c>Steam client [76561198012345678]</c>.</param>
+        /// <param name="linkClose">Why it closed.</param>
+        /// <param name="isLoopback">True when the link was the in-process pairing of the host's own client.</param>
+        /// <param name="hasSteamConnection">True when the link had a Steam connection, whose end reason the message then names.</param>
+        /// <remarks>Each close is logged once, by the side of this peer it happened to, whichever end chose it.</remarks>
+        internal void LogClosed(string subject, LinkClose linkClose, bool isLoopback, bool hasSteamConnection)
         {
-            NetworkManager.Log($"{subject} closed: [{(ESteamNetConnectionEnd)connectionInfo.m_eEndReason}] [{connectionInfo.m_szEndDebug}].");
+            string linkName = isLoopback ? "The in-process link" : "The link";
+            string endReason = hasSteamConnection ? $", Steam end reason [{(ESteamNetConnectionEnd)linkClose.EndReason}]" : string.Empty;
+            string message = $"{linkName} to {subject} closed: [{linkClose}] [{linkClose.Text}]{endReason}.";
+
+            // A transport torn down with its NetworkManager has no FishNet log left to write to.
+            if (NetworkManager != null)
+                NetworkManager.Log(message);
+            else
+                Debug.Log(message);
+        }
+
+        /// <summary>
+        /// Records why the client stopped, for <see cref="LastDisconnectReason"/>, and logs it.
+        /// </summary>
+        /// <param name="linkClose">Why the client stopped.</param>
+        /// <param name="isLoopback">True when the client was paired in process with this peer's server.</param>
+        /// <param name="hasSteamConnection">True when the client had a Steam connection to the server.</param>
+        /// <remarks>Called once per stop, before FishNet hears the client has stopped.</remarks>
+        internal void RecordClientDisconnect(LinkClose linkClose, bool isLoopback, bool hasSteamConnection)
+        {
+            LastDisconnectReason = linkClose.Reason;
+            LastKickReason = linkClose.KickReason;
+            LastDisconnectText = linkClose.Text;
+
+            LogClosed("the server", linkClose, isLoopback, hasSteamConnection);
+        }
+
+        /// <summary>
+        /// Clears why the client last stopped, while its new stop waits to learn why.
+        /// </summary>
+        internal void ClearClientDisconnect()
+        {
+            LastDisconnectReason = DisconnectReason.None;
+            LastKickReason = KickReason.Unset;
+            LastDisconnectText = string.Empty;
+        }
+
+        /// <summary>
+        /// Gets the idle timeout to give a link, from <see cref="SetTimeout"/>, or Steam's own when that is zero.
+        /// </summary>
+        /// <param name="steamNetworkingInterface">The interface the link was opened on.</param>
+        /// <param name="milliseconds">The timeout, in milliseconds.</param>
+        /// <returns><see langword="true"/> when a timeout is known.</returns>
+        /// <remarks>Steam's own value is read back rather than assumed, because the game may have changed it process wide.</remarks>
+        internal bool TryGetIdleTimeoutMilliseconds(SteamNetworkingInterface steamNetworkingInterface, out int milliseconds)
+        {
+            if (_idleTimeoutSeconds > 0)
+            {
+                milliseconds = _idleTimeoutSeconds * 1000;
+
+                return true;
+            }
+
+            return steamNetworkingInterface.TryGetGlobalConfigValue(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_TimeoutConnected, out milliseconds);
         }
 
         /// <summary>
@@ -303,12 +399,56 @@ namespace Fishworks
         }
 
         /// <summary>
-        /// Closes every link this transport holds before the component goes.
+        /// Gets this peer's own SteamID64, from the user's interface or else the game server's.
         /// </summary>
-        private void OnDestroy() => Shutdown();
+        /// <returns>The SteamID64, or <see cref="UnsetSteamId"/> while neither interface is up.</returns>
+        internal static ulong GetOwnSteamId()
+        {
+            if (!SteamNetworkingInterface.Client.IsShutDown())
+                return SteamUser.GetSteamID().m_SteamID;
+
+            return SteamNetworkingInterface.GameServer.IsShutDown() ? UnsetSteamId : SteamGameServer.GetSteamID().m_SteamID;
+        }
 
         /// <summary>
-        /// Queues a status change on the user's interface for the side it concerns. Runs inside Steam's callback pump.
+        /// Closes every link this transport holds before the component goes, and stops listening for FishNet's kicks.
+        /// </summary>
+        private void OnDestroy()
+        {
+            Shutdown();
+            StopListeningForKicks();
+        }
+
+        /// <inheritdoc/>
+        partial void ApplyIdleTimeout()
+        {
+            ServerSocket?.ApplyIdleTimeout();
+            ClientSocket?.ApplyIdleTimeout();
+        }
+
+        /// <summary>
+        /// Unsubscribes from the ServerManager this transport took kick reasons from, if any.
+        /// </summary>
+        private void StopListeningForKicks()
+        {
+            if (_kickingServerManager is null)
+                return;
+
+            _kickingServerManager.OnClientKick -= OnClientKick;
+            _kickingServerManager = null;
+        }
+
+        /// <summary>
+        /// Notes the reason FishNet is about to kick a client for, so the close that follows carries it.
+        /// </summary>
+        /// <param name="connection">The client, or <see langword="null"/> when FishNet kicked it by id.</param>
+        /// <param name="clientId">The client's connection id.</param>
+        /// <param name="kickReason">Why FishNet kicked it.</param>
+        private void OnClientKick(NetworkConnection connection, int clientId, KickReason kickReason) => ServerSocket?.RecordKick(clientId, kickReason);
+
+        /// <summary>
+        /// Queues a status change on the user's interface for the side it concerns, or queues a client joining a server that has just
+        /// stopped to be refused. Runs inside Steam's callback pump.
         /// </summary>
         /// <param name="statusChange">The change Steam reported.</param>
         private void OnClientStatusChanged(SteamNetConnectionStatusChangedCallback_t statusChange)
@@ -318,21 +458,35 @@ namespace Fishworks
             // A server-only peer never drains the client's queues, so nothing is queued while the client is stopped.
             if (listenSocket == HSteamListenSocket.Invalid)
             {
-                if (_clientSocket is { State: not LocalConnectionState.Stopped })
+                if (ClientSocket is { State: not LocalConnectionState.Stopped })
                     ClientStatusChanges.Enqueue(statusChange);
             }
-            else if (_serverSocket is { IsListening: true } && _serverSocket.NetworkingInterface == SteamNetworkingInterface.Client && listenSocket == _serverSocket.ListenSocket)
+            else if (ServerSocket is { IsListening: true } && ServerSocket.NetworkingInterface == SteamNetworkingInterface.Client && listenSocket == ServerSocket.ListenSocket)
+            {
                 ServerStatusChanges.Enqueue(statusChange);
+            }
+            else if (ServerSocket != null && ServerSocket.NetworkingInterface == SteamNetworkingInterface.Client && listenSocket != HSteamListenSocket.Invalid && listenSocket == ServerSocket.RetiringListenSocket)
+            {
+                ServerSocket.QueueLateClient(statusChange);
+            }
         }
 
         /// <summary>
-        /// Queues a status change on the game server interface for the server. Runs inside Steam's game server callback pump.
+        /// Queues a status change on the game server interface for the server, or queues a client joining a server that has just
+        /// stopped to be refused. Runs inside Steam's game server callback pump.
         /// </summary>
         /// <param name="statusChange">The change Steam reported.</param>
         private void OnGameServerStatusChanged(SteamNetConnectionStatusChangedCallback_t statusChange)
         {
-            if (_serverSocket is { IsListening: true } && _serverSocket.NetworkingInterface == SteamNetworkingInterface.GameServer && statusChange.m_info.m_hListenSocket == _serverSocket.ListenSocket)
+            if (ServerSocket == null || ServerSocket.NetworkingInterface != SteamNetworkingInterface.GameServer)
+                return;
+
+            HSteamListenSocket listenSocket = statusChange.m_info.m_hListenSocket;
+
+            if (ServerSocket.IsListening && listenSocket == ServerSocket.ListenSocket)
                 ServerStatusChanges.Enqueue(statusChange);
+            else if (listenSocket != HSteamListenSocket.Invalid && listenSocket == ServerSocket.RetiringListenSocket)
+                ServerSocket.QueueLateClient(statusChange);
         }
 
         /// <summary>
@@ -341,8 +495,8 @@ namespace Fishworks
         /// <param name="relayNetworkStatus">The status Steam reported.</param>
         private void OnRelayNetworkStatusChanged(SteamRelayNetworkStatus_t relayNetworkStatus)
         {
-            // Only a client waiting on the relay network reads these, and its start clears the queue first.
-            if (_clientSocket is { State: not LocalConnectionState.Stopped })
+            // Only a client waiting on the relay network reads these, and its start clears the queue first; the host's own client never dials.
+            if (ClientSocket is { State: not LocalConnectionState.Stopped, IsLoopback: false })
                 RelayNetworkStatuses.Enqueue(relayNetworkStatus);
         }
 
@@ -385,6 +539,9 @@ namespace Fishworks
 
         /// <inheritdoc/>
         public override string GetConnectionAddress(int connectionId) => string.Empty;
+
+        /// <inheritdoc/>
+        public override bool IsLocalTransport(int connectionId) => false;
 
         /// <summary>
         /// Logs why the transport cannot start without Steamworks.NET.

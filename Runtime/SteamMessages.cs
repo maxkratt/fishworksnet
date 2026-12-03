@@ -44,10 +44,6 @@ namespace Fishworks
         /// </summary>
         internal const int MaximumMessagesPerReceive = 256;
         /// <summary>
-        /// The reason code a connection this transport closes is closed with: Steam's first application-defined reason.
-        /// </summary>
-        internal const int ApplicationCloseReason = (int)ESteamNetConnectionEnd.k_ESteamNetConnectionEnd_App_Min;
-        /// <summary>
         /// The lane reliable messages ride.
         /// </summary>
         internal const ushort ReliableLane = 0;

@@ -5,6 +5,7 @@
 #if FISHWORKS_STEAMWORKS_ENABLED
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using FishNet.Managing;
 using FishNet.Transporting;
 using Steamworks;
@@ -13,7 +14,7 @@ namespace Fishworks
 {
     /// <summary>
     /// The client half of <see cref="FishworksTransport"/>: one Steam link, over the user's interface, to the server whose SteamID
-    /// <see cref="FishworksTransport.RemoteSteamId"/> names.
+    /// <see cref="FishworksTransport.RemoteSteamId"/> names, or a pairing with this peer's own server in process.
     /// </summary>
     /// <remarks>
     /// Steam reports status changes from the game's callback pump, so they are queued and applied on FishNet's incoming pass. A link
@@ -26,6 +27,10 @@ namespace Fishworks
         /// </summary>
         public LocalConnectionState State { get; private set; } = LocalConnectionState.Stopped;
         /// <summary>
+        /// True while this client is the host's own, paired with this peer's server in process rather than over Steam.
+        /// </summary>
+        public bool IsLoopback { get; private set; }
+        /// <summary>
         /// The transport this socket belongs to, which holds the settings it reads.
         /// </summary>
         private readonly FishworksTransport _transport;
@@ -33,6 +38,10 @@ namespace Fishworks
         /// The messages built this tick, handed to the user's interface at the next flush.
         /// </summary>
         private readonly SteamSendBatch _sendBatch = new();
+        /// <summary>
+        /// The packets this peer's own server sent the host's client, handed to FishNet on the next incoming pass.
+        /// </summary>
+        private readonly LoopbackQueue _fromServer = new();
         /// <summary>
         /// Message pointers Steam fills on each receive.
         /// </summary>
@@ -54,17 +63,55 @@ namespace Fishworks
         /// </remarks>
         private bool _isDialHeld;
         /// <summary>
-        /// True when Steam has closed the client's link and the drop is due on the next incoming pass.
+        /// The <see cref="Stopwatch"/> timestamp at which a held dial gives up waiting for Steam's network config.
+        /// </summary>
+        private long _dialHoldDeadlineTimestamp;
+        /// <summary>
+        /// True when the server has closed the client's link and the drop is due on the next incoming pass.
         /// </summary>
         /// <remarks>
-        /// Steam still hands over what arrived before a close until the connection is closed locally. The drop waits a pass so the
-        /// messages read in the pass that saw the close reach FishNet before it hears the link has gone.
+        /// Steam still hands over what arrived before a close until the connection is closed locally, and the host's own client still
+        /// holds what its server sent before a kick. The drop waits a pass so those messages reach FishNet before it hears the link has gone.
         /// </remarks>
         private bool _isLinkDropDue;
+        /// <summary>
+        /// Why the server closed the link, while <see cref="_isLinkDropDue"/> is set.
+        /// </summary>
+        private LinkClose _linkDropClose;
+        /// <summary>
+        /// True while a message from the server is being handed to FishNet.
+        /// </summary>
+        private bool _isHandingOver;
+        /// <summary>
+        /// True while the client is stopping and keeps its link open briefly, to read the server's close if one is on its way.
+        /// </summary>
+        /// <remarks>
+        /// A server stopping sends FishNet's disconnect message and then closes every link. FishNet stops the client on that message,
+        /// which Steam hands over before it has taken the close behind it, so a stop made during a hand-over waits for the close to read
+        /// the server's reason. See <see cref="PeerCloseWaitMilliseconds"/>.
+        /// </remarks>
+        private bool _isAwaitingPeerClose;
+        /// <summary>
+        /// The <see cref="Stopwatch"/> timestamp at which a stop waiting for the server's close takes it as this client leaving.
+        /// </summary>
+        private long _peerCloseDeadlineTimestamp;
         /// <summary>
         /// The NetworkManager logs go through.
         /// </summary>
         private NetworkManager NetworkManager => _transport.NetworkManager;
+        /// <summary>
+        /// How long a stop made while a message from the server is handed over waits for the server's close, in milliseconds.
+        /// </summary>
+        /// <remarks>
+        /// The server sends its close straight after its last message, so it normally arrives within a frame or two. A close lost on the
+        /// way and resent later than this reads as this client leaving.
+        /// </remarks>
+        private const int PeerCloseWaitMilliseconds = 500;
+        /// <summary>
+        /// How long a client waits for Steam's network config when <see cref="FishworksTransport.ConnectingTimeoutSeconds"/> keeps Steam's own value, in seconds.
+        /// </summary>
+        /// <remarks>Steam's own connect timeout, so the wait and the connect share one figure either way.</remarks>
+        private const int DefaultConnectingTimeoutSeconds = 10;
 
         /// <summary>
         /// Creates a new instance.
@@ -73,18 +120,35 @@ namespace Fishworks
         public SteamClientSocket(FishworksTransport transport) => _transport = transport;
 
         /// <summary>
-        /// Starts connecting to the server <see cref="FishworksTransport.RemoteSteamId"/> names.
+        /// Joins this peer's own server in process when it runs one, otherwise starts connecting to the server
+        /// <see cref="FishworksTransport.RemoteSteamId"/> names.
         /// </summary>
         /// <returns><see langword="true"/> when the start began; the link is still connecting when this returns.</returns>
         /// <remarks>Until Steam's network config has settled the dial is held, and <see cref="IterateIncoming"/> makes it once it has.</remarks>
         public bool Start()
         {
+            // A restart cuts short a stop still waiting for the server's close.
+            if (_isAwaitingPeerClose)
+                EndPeerCloseWait(isForced: true);
+
             if (State is not LocalConnectionState.Stopped)
                 return false;
 
-            if (_transport.RemoteSteamId == FishworksTransport.UnsetSteamId)
+            _isLinkDropDue = false;
+            _fromServer.Clear();
+
+            // A peer running its own server only ever joins that server, so a target left from an earlier join is ignored rather than dialled.
+            if (_transport.ServerSocket.State is LocalConnectionState.Started)
             {
-                NetworkManager.LogError($"No server to join. Set [{nameof(FishworksTransport.RemoteSteamId)}], or call SetClientAddress, with the server's SteamID64.");
+                if (!IsTargetingSelf())
+                    NetworkManager.LogWarning($"Ignoring the target [{DescribeTarget()}] because this peer is running a server, whose own client joins it. Stop the server first to join another.");
+
+                return StartLoopback();
+            }
+
+            if (IsTargetingSelf())
+            {
+                NetworkManager.LogError($"No server to join. Set [{nameof(FishworksTransport.RemoteSteamId)}], or call SetClientAddress, with the server's SteamID64, or start this peer's server first.");
 
                 return false;
             }
@@ -92,7 +156,6 @@ namespace Fishworks
             if (!_transport.TryPrepareSteam(SteamNetworkingInterface.Client))
                 return false;
 
-            _isLinkDropDue = false;
             _transport.ClientStatusChanges.Clear();
 
             SetState(LocalConnectionState.Starting);
@@ -105,32 +168,56 @@ namespace Fishworks
                 return Dial();
 
             _isDialHeld = true;
+            _dialHoldDeadlineTimestamp = Stopwatch.GetTimestamp() + GetConnectingTimeoutSeconds() * Stopwatch.Frequency;
             NetworkManager.Log($"Waiting for Steam's network config before connecting to [{DescribeTarget()}].");
 
             return true;
         }
 
         /// <summary>
-        /// Leaves the server and walks the state down.
+        /// Leaves the server, or unpairs from this peer's own, and walks the state down.
         /// </summary>
         /// <returns><see langword="true"/> when the client was running.</returns>
+        /// <remarks>
+        /// A link the server already closed reports the server's reason, even before its status change has been applied, rather than
+        /// reading as this client leaving. A stop made while a message from the server is handed over, as FishNet's is on the server's
+        /// disconnect message, raises Stopping at once but waits for the server's close before it reports Stopped; a second stop ends
+        /// that wait at once.
+        /// </remarks>
         public bool Stop()
         {
+            if (_isAwaitingPeerClose)
+            {
+                EndPeerCloseWait(isForced: true);
+
+                return true;
+            }
+
             if (State is LocalConnectionState.Stopped or LocalConnectionState.Stopping)
                 return false;
 
-            SetState(LocalConnectionState.Stopping);
+            if (_isLinkDropDue)
+                return Stop(_linkDropClose);
 
-            _isDialHeld = false;
-            CloseSteamConnection();
+            if (TryReadPeerClose(out LinkClose peerClose))
+                return Stop(peerClose);
 
-            SetState(LocalConnectionState.Stopped);
+            if (_isHandingOver && State is LocalConnectionState.Started)
+            {
+                BeginPeerCloseWait();
 
-            return true;
+                return true;
+            }
+
+            // FishNet stops the host's own client from inside the server's Stopping event, before the server unpairs it.
+            if (IsLoopback && _transport.ServerSocket.State is LocalConnectionState.Stopping or LocalConnectionState.Stopped)
+                return Stop(LinkClose.FromLocal(DisconnectReason.ServerStopped));
+
+            return Stop(LinkClose.FromLocal(DisconnectReason.ClientStopped));
         }
 
         /// <summary>
-        /// Stages a packet for the server, to go out at the next flush.
+        /// Stages a packet for the server, to go out at the next flush, or hands it to this peer's own server in process.
         /// </summary>
         /// <param name="channelId">The channel FishNet asked for.</param>
         /// <param name="segment">The packet, which FishNet reuses once this returns.</param>
@@ -139,25 +226,61 @@ namespace Fishworks
             if (State is not LocalConnectionState.Started || _isLinkDropDue)
                 return;
 
+            Channel channel = SteamMessages.ToChannel(channelId);
+
+            if (IsLoopback)
+            {
+                _transport.ServerSocket.EnqueueFromHostClient(segment, channel);
+
+                return;
+            }
+
             // Allocating a message throws once Steam is down; the next incoming pass stops the client.
             if (SteamNetworkingInterface.Client.IsShutDown())
                 return;
 
-            _sendBatch.Stage(_steamConnection, segment, SteamMessages.ToChannel(channelId) is Channel.Reliable);
+            _sendBatch.Stage(_steamConnection, segment, channel is Channel.Reliable);
         }
 
         /// <summary>
-        /// Drops a link Steam closed during the previous pass, makes a held dial once Steam's network config has settled, applies the
-        /// client's Steam status changes, then hands FishNet every message the server sent.
+        /// Queues a packet this peer's own server sent its host client, for the next incoming pass.
+        /// </summary>
+        /// <param name="segment">The packet, which FishNet reuses once this returns.</param>
+        /// <param name="channel">The channel it was sent on.</param>
+        public void EnqueueFromServer(ArraySegment<byte> segment, Channel channel)
+        {
+            if (IsLoopback && State is LocalConnectionState.Started)
+                _fromServer.Enqueue(segment, channel);
+        }
+
+        /// <summary>
+        /// Drops a link the server closed during the previous pass, makes a held dial once Steam's network config has settled or gives
+        /// up on it, applies the client's Steam status changes, then hands FishNet every message the server sent. A stop waiting for the
+        /// server's close ends once the close arrives or the wait runs out.
         /// </summary>
         public void IterateIncoming()
         {
+            // FishNet iterates the client every frame whatever its state, so a stopping client still gets here.
+            if (_isAwaitingPeerClose)
+            {
+                EndPeerCloseWait(isForced: false);
+
+                return;
+            }
+
             if (State is LocalConnectionState.Stopped or LocalConnectionState.Stopping)
                 return;
 
+            if (IsLoopback)
+            {
+                IterateLoopbackIncoming();
+
+                return;
+            }
+
             if (_isLinkDropDue)
             {
-                Stop();
+                Stop(_linkDropClose);
 
                 return;
             }
@@ -173,6 +296,15 @@ namespace Fishworks
                     return;
             }
 
+            /* Steam raises nothing when its network config never arrives, so a held dial gives up once the connecting timeout has passed.
+             * This compares two numbers each pass while the dial is held, the only time it can be. */
+            if (_isDialHeld && Stopwatch.GetTimestamp() >= _dialHoldDeadlineTimestamp)
+            {
+                Stop(LinkClose.FromLocal(DisconnectReason.ConnectingTimedOut, text: $"Steam's network config did not arrive within {GetConnectingTimeoutSeconds()} seconds."));
+
+                return;
+            }
+
             while (_transport.ClientStatusChanges.TryDequeue(out SteamNetConnectionStatusChangedCallback_t statusChange))
                 ApplyStatusChange(statusChange);
 
@@ -183,7 +315,7 @@ namespace Fishworks
             if (SteamNetworkingInterface.Client.IsShutDown())
             {
                 NetworkManager.LogWarning("Steam was shut down while the Fishworks client was connected, so the client stopped.");
-                Stop();
+                Stop(LinkClose.FromLocal(DisconnectReason.SteamShutDown));
 
                 return;
             }
@@ -194,10 +326,10 @@ namespace Fishworks
         /// <summary>
         /// Hands Steam the tick's staged messages, and closes the link if Steam refused reliable data on it.
         /// </summary>
-        /// <remarks>A reliable message Steam refuses closes the link, because the peers can no longer agree.</remarks>
+        /// <remarks>A reliable message Steam refuses closes the link, because the peers can no longer agree. The host's own client sends nothing through Steam.</remarks>
         public void IterateOutgoing()
         {
-            if (State is not LocalConnectionState.Started)
+            if (State is not LocalConnectionState.Started || IsLoopback)
                 return;
 
             _sendBatch.Flush();
@@ -223,14 +355,29 @@ namespace Fishworks
             refusedSends.Clear();
 
             if (isLinkRefused)
-                Stop();
+                Stop(LinkClose.FromLocal(DisconnectReason.SendRefused));
+        }
+
+        /// <summary>
+        /// Gives the client's open link the transport's current idle timeout.
+        /// </summary>
+        /// <remarks>A link opened later takes it from the connect options instead.</remarks>
+        public void ApplyIdleTimeout()
+        {
+            SteamNetworkingInterface steamNetworkingInterface = SteamNetworkingInterface.Client;
+
+            if (_steamConnection == HSteamNetConnection.Invalid || steamNetworkingInterface.IsShutDown() || !_transport.TryGetIdleTimeoutMilliseconds(steamNetworkingInterface, out int timeoutMilliseconds))
+                return;
+
+            if (!steamNetworkingInterface.SetConnectionConfigValue(_steamConnection, ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_TimeoutConnected, timeoutMilliseconds))
+                NetworkManager.LogWarning($"Steam did not take the idle timeout of [{timeoutMilliseconds}] milliseconds on the link to the server.");
         }
 
         /// <summary>
         /// Reads Steam's live status of the client's link to the server.
         /// </summary>
         /// <param name="linkStatus">The status.</param>
-        /// <returns><see langword="true"/> when the client has a link and Steam reported it.</returns>
+        /// <returns><see langword="true"/> when the client has a Steam link and Steam reported it.</returns>
         public bool TryGetLinkStatus(out SteamLinkStatus linkStatus) => FishworksTransport.TryReadLinkStatus(SteamNetworkingInterface.Client, _steamConnection, out linkStatus);
 
         /// <summary>
@@ -238,6 +385,171 @@ namespace Fishworks
         /// </summary>
         /// <returns>The loss, from 0 to 1, or 0 while Steam has not measured the link.</returns>
         public float GetPacketLoss() => TryGetLinkStatus(out SteamLinkStatus linkStatus) ? linkStatus.LocalPacketLoss : 0f;
+
+        /// <summary>
+        /// Called by this peer's server as it stops: the host's own client loses its server with it.
+        /// </summary>
+        /// <param name="linkClose">Why the server stopped.</param>
+        /// <remarks>The server has already unpaired this client, so only this side is left to walk down, at once, as FishNet expects of a server stop.</remarks>
+        public void OnLoopbackServerStopped(LinkClose linkClose)
+        {
+            if (IsLoopback)
+                Stop(linkClose);
+        }
+
+        /// <summary>
+        /// Called by this peer's server as it drops the host's own client: the client hands FishNet what the server sent it first, then
+        /// stops on its next incoming pass. The server has already unpaired it.
+        /// </summary>
+        /// <param name="linkClose">Why the server dropped it.</param>
+        public void OnLoopbackKicked(LinkClose linkClose)
+        {
+            if (!IsLoopback)
+                return;
+
+            _isLinkDropDue = true;
+            _linkDropClose = linkClose;
+        }
+
+        /// <summary>
+        /// Records why the client is stopping, ends its link or pairing, and walks the state down.
+        /// </summary>
+        /// <param name="linkClose">Why the client is stopping.</param>
+        /// <returns><see langword="true"/> when the client was running.</returns>
+        private bool Stop(LinkClose linkClose)
+        {
+            if (State is LocalConnectionState.Stopped or LocalConnectionState.Stopping)
+                return false;
+
+            // Recorded first, so a handler of FishNet's state change reads why.
+            _transport.RecordClientDisconnect(linkClose, isLoopback: IsLoopback, hasSteamConnection: _steamConnection != HSteamNetConnection.Invalid);
+
+            SetState(LocalConnectionState.Stopping);
+
+            _isDialHeld = false;
+
+            if (IsLoopback)
+                ReleaseLoopback(linkClose);
+            else
+                CloseSteamConnection(linkClose);
+
+            SetState(LocalConnectionState.Stopped);
+
+            return true;
+        }
+
+        /// <summary>
+        /// Walks the client to Stopping and keeps its link open, so the next incoming passes can read the server's close if one is on its way.
+        /// </summary>
+        /// <remarks>
+        /// What FishNet already sent goes to Steam now, as it would on any stop. Nothing more is received: Steam releases what is left
+        /// unread when the link closes.
+        /// </remarks>
+        private void BeginPeerCloseWait()
+        {
+            // Set before FishNet hears of the stop, so a handler that restarts or stops the client again ends the wait first.
+            _isAwaitingPeerClose = true;
+            _peerCloseDeadlineTimestamp = Stopwatch.GetTimestamp() + PeerCloseWaitMilliseconds * Stopwatch.Frequency / 1000;
+            _isDialHeld = false;
+
+            _transport.ClearClientDisconnect();
+
+            if (!SteamNetworkingInterface.Client.IsShutDown())
+                _sendBatch.Flush();
+
+            SetState(LocalConnectionState.Stopping);
+        }
+
+        /// <summary>
+        /// Finishes a stop that waited for the server's close: with the server's reason once Steam reports the close, otherwise as this
+        /// client leaving once the wait has run out or is cut short.
+        /// </summary>
+        /// <param name="isForced">True to finish now even with no close yet, for a restart, a second stop or a shut down.</param>
+        /// <remarks>This compares two numbers and reads the link's status each pass while the wait lasts, the only time it can.</remarks>
+        private void EndPeerCloseWait(bool isForced)
+        {
+            LinkClose linkClose;
+
+            if (TryReadPeerClose(out LinkClose peerClose))
+                linkClose = peerClose;
+            else if (isForced || SteamNetworkingInterface.Client.IsShutDown() || Stopwatch.GetTimestamp() >= _peerCloseDeadlineTimestamp)
+                linkClose = LinkClose.FromLocal(DisconnectReason.ClientStopped);
+            else
+                return;
+
+            _isAwaitingPeerClose = false;
+
+            _transport.RecordClientDisconnect(linkClose, isLoopback: false, hasSteamConnection: _steamConnection != HSteamNetConnection.Invalid);
+            CloseSteamConnection(linkClose);
+
+            SetState(LocalConnectionState.Stopped);
+        }
+
+        /// <summary>
+        /// Starts as the host's own client, to be paired with this peer's server on the next incoming pass.
+        /// </summary>
+        /// <returns><see langword="true"/>.</returns>
+        private bool StartLoopback()
+        {
+            IsLoopback = true;
+
+            // Started on the next incoming pass, as a link would be, and only then paired, so FishNet sees the client start before the server admits it.
+            SetState(LocalConnectionState.Starting);
+
+            return true;
+        }
+
+        /// <summary>
+        /// Pairs the host's own client once it is starting, then hands FishNet what the server sent it and stops it after a drop.
+        /// </summary>
+        private void IterateLoopbackIncoming()
+        {
+            if (State is LocalConnectionState.Starting)
+            {
+                SteamServerSocket serverSocket = _transport.ServerSocket;
+
+                if (serverSocket.State is not LocalConnectionState.Started)
+                {
+                    Stop(LinkClose.FromLocal(DisconnectReason.ServerStopped));
+
+                    return;
+                }
+
+                SetState(LocalConnectionState.Started);
+
+                // A handler of the Started state may have stopped this client, which must not leave it paired.
+                if (!IsLoopback || State is not LocalConnectionState.Started)
+                    return;
+
+                if (!serverSocket.TryPairLoopbackClient(FishworksTransport.GetOwnSteamId()))
+                    Stop(LinkClose.FromLocal(DisconnectReason.Refused, text: "The server has no connection id to give its own client."));
+
+                return;
+            }
+
+            // A handler may stop this client, which ends the walk.
+            while (IsLoopback && State is LocalConnectionState.Started && _fromServer.TryDequeue(out ArraySegment<byte> segment, out Channel channel))
+            {
+                _transport.HandleClientReceivedDataArgs(new(segment, channel, _transport.Index));
+                LoopbackQueue.Release(segment);
+            }
+
+            if (_isLinkDropDue)
+                Stop(_linkDropClose);
+        }
+
+        /// <summary>
+        /// Ends the in-process pairing, telling this peer's server its own client left unless it already knows.
+        /// </summary>
+        /// <param name="linkClose">Why the client left, for the server's log.</param>
+        private void ReleaseLoopback(LinkClose linkClose)
+        {
+            IsLoopback = false;
+            _isLinkDropDue = false;
+            _fromServer.Clear();
+
+            _transport.ServerSocket.UnpairLoopbackClient(linkClose);
+        }
 
         /// <summary>
         /// Opens the client's Steam link, or walks the client back down when Steam refuses.
@@ -260,7 +572,7 @@ namespace Fishworks
             }
 
             NetworkManager.LogError($"Steam refused to connect to [{DescribeTarget()}].");
-            SetState(LocalConnectionState.Stopped);
+            Stop(LinkClose.FromLocal(DisconnectReason.ConnectionProblem, text: "Steam refused to open the link."));
 
             return false;
         }
@@ -297,15 +609,26 @@ namespace Fishworks
                     }
 
                     ArraySegment<byte> payload = SteamMessages.TakePayload(messagePointer, ref _receiveBuffer, out Channel channel);
-                    _transport.HandleClientReceivedDataArgs(new(payload, channel, _transport.Index));
+
+                    // Marked so a stop FishNet makes on the message, such as on the server's disconnect message, waits for the server's close.
+                    _isHandingOver = true;
+
+                    try
+                    {
+                        _transport.HandleClientReceivedDataArgs(new(payload, channel, _transport.Index));
+                    }
+                    finally
+                    {
+                        _isHandingOver = false;
+                    }
                 }
             }
-            // A handler that stopped the client has closed the link.
-            while (messageCount == SteamMessages.MaximumMessagesPerReceive && _steamConnection != HSteamNetConnection.Invalid);
+            // A handler that stopped the client has closed the link, or is waiting for the server's close; what is left stays unread.
+            while (messageCount == SteamMessages.MaximumMessagesPerReceive && State is LocalConnectionState.Started);
         }
 
         /// <summary>
-        /// Walks the client up, or marks its link for dropping, as Steam reported it.
+        /// Walks the client up, or marks its link for dropping with the reason, as Steam reported it.
         /// </summary>
         /// <param name="statusChange">The change Steam reported.</param>
         private void ApplyStatusChange(SteamNetConnectionStatusChangedCallback_t statusChange)
@@ -323,7 +646,7 @@ namespace Fishworks
                     break;
                 case ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_ClosedByPeer:
                 case ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_ProblemDetectedLocally:
-                    _transport.LogClosed(statusChange.m_info, "The link to the server");
+                    _linkDropClose = LinkClose.FromSteam(statusChange.m_info, isConnecting: State is LocalConnectionState.Starting);
                     _isLinkDropDue = true;
 
                     break;
@@ -331,16 +654,58 @@ namespace Fishworks
         }
 
         /// <summary>
-        /// Closes the client's Steam link, if it has one, after handing Steam whatever FishNet sent last.
+        /// Reads whether Steam has already closed the client's link, and why, before its status change has been applied.
         /// </summary>
-        private void CloseSteamConnection()
+        /// <param name="linkClose">Why Steam closed it.</param>
+        /// <returns><see langword="true"/> when the link exists and Steam reports it closed.</returns>
+        /// <remarks>
+        /// FishNet stops its client on the server's disconnect message, which can arrive in the same pass as the close behind it; the
+        /// close's reason is still the server's.
+        /// </remarks>
+        private bool TryReadPeerClose(out LinkClose linkClose)
         {
-            if (_steamConnection != HSteamNetConnection.Invalid && !SteamNetworkingInterface.Client.IsShutDown())
-            {
-                _sendBatch.ReleaseAllQueuedReliableSends(_steamConnection);
-                _sendBatch.Flush();
+            linkClose = default;
 
-                SteamNetworkingInterface.Client.CloseConnection(_steamConnection, SteamMessages.ApplicationCloseReason, "Disconnected by the client.", isLingering: false);
+            if (IsLoopback || _steamConnection == HSteamNetConnection.Invalid || SteamNetworkingInterface.Client.IsShutDown())
+                return false;
+
+            if (!SteamNetworkingSockets.GetConnectionInfo(_steamConnection, out SteamNetConnectionInfo_t connectionInfo))
+                return false;
+
+            if (connectionInfo.m_eState is not (ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_ClosedByPeer or ESteamNetworkingConnectionState.k_ESteamNetworkingConnectionState_ProblemDetectedLocally))
+                return false;
+
+            linkClose = LinkClose.FromSteam(connectionInfo, isConnecting: State is LocalConnectionState.Starting);
+
+            return true;
+        }
+
+        /// <summary>
+        /// Closes the client's Steam link, if it has one.
+        /// </summary>
+        /// <param name="linkClose">Why the client is stopping.</param>
+        /// <remarks>
+        /// A close this client chooses hands Steam everything FishNet already sent and lingers until Steam has delivered it, so a reliable
+        /// message sent before the stop still reaches the server, which hears the close only after it. The handle is released at once
+        /// either way, so a rejoin opens a new link straight away. A link the server or Steam already closed is only released.
+        /// </remarks>
+        private void CloseSteamConnection(LinkClose linkClose)
+        {
+            SteamNetworkingInterface steamNetworkingInterface = SteamNetworkingInterface.Client;
+
+            if (_steamConnection != HSteamNetConnection.Invalid && !steamNetworkingInterface.IsShutDown())
+            {
+                if (linkClose.IsLocal)
+                {
+                    _sendBatch.ReleaseAllQueuedReliableSends(_steamConnection);
+                    _sendBatch.Flush();
+
+                    steamNetworkingInterface.CloseConnection(_steamConnection, linkClose.EndReason, linkClose.Text, isLingering: true);
+                }
+                else
+                {
+                    steamNetworkingInterface.CloseConnection(_steamConnection, LinkClose.ReleaseEndReason, debug: null, isLingering: false);
+                }
             }
 
             _sendBatch.Discard(_steamConnection);
@@ -348,6 +713,28 @@ namespace Fishworks
 
             _steamConnection = HSteamNetConnection.Invalid;
             _isLinkDropDue = false;
+        }
+
+        /// <summary>
+        /// Checks whether the client is aimed at this peer: no SteamID set, or this peer's own.
+        /// </summary>
+        /// <returns><see langword="true"/> when only this peer's own server could be joined.</returns>
+        private bool IsTargetingSelf()
+        {
+            ulong remoteSteamId = _transport.RemoteSteamId;
+
+            return remoteSteamId == FishworksTransport.UnsetSteamId || remoteSteamId == FishworksTransport.GetOwnSteamId();
+        }
+
+        /// <summary>
+        /// Gets how long a link may spend connecting, from the transport's setting or Steam's own value.
+        /// </summary>
+        /// <returns>The timeout, in seconds.</returns>
+        private int GetConnectingTimeoutSeconds()
+        {
+            int connectingTimeoutSeconds = _transport.ConnectingTimeoutSeconds;
+
+            return connectingTimeoutSeconds > 0 ? connectingTimeoutSeconds : DefaultConnectingTimeoutSeconds;
         }
 
         /// <summary>

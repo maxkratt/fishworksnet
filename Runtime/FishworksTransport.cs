@@ -1,5 +1,6 @@
 using System;
 using FishNet.Managing;
+using FishNet.Managing.Server;
 using FishNet.Transporting;
 using UnityEngine;
 
@@ -29,9 +30,28 @@ namespace Fishworks
         /// <inheritdoc/>
         public override event Action<ServerReceivedDataArgs> OnServerReceivedData;
         /// <summary>
+        /// Decides whether the server accepts a client asking to connect.
+        /// </summary>
+        /// <param name="steamId">The client's SteamID64, as Steam authenticated its link.</param>
+        /// <returns><see langword="true"/> to accept the client; <see langword="false"/> refuses it before FishNet hears of it.</returns>
+        public delegate bool ConnectingClientFilterHandler(ulong steamId);
+        /// <summary>
+        /// Asked on the server, before FishNet hears of a client, whether to accept it: a ban list, a friends-only server or an allow list.
+        /// </summary>
+        /// <remarks>
+        /// <see langword="null"/> accepts every client the server has room for; a full server refuses before the filter is asked. The host's
+        /// own client is never asked. A filter that throws refuses the client. A refused client's
+        /// <see cref="LastDisconnectReason"/> reads <see cref="DisconnectReason.Refused"/>.
+        /// </remarks>
+        public ConnectingClientFilterHandler ConnectingClientFilter;
+        /// <summary>
         /// The SteamID64 of the server a client connects to, or <see cref="UnsetSteamId"/> while none is set.
         /// </summary>
-        /// <remarks>Applied at the next client start. <see cref="SetClientAddress"/> sets it from text.</remarks>
+        /// <remarks>
+        /// Applied at the next client start. <see cref="SetClientAddress"/> sets it from text. A client started while this peer's server
+        /// runs joins that server in process, whatever this names, and so does one started with this unset or set to this peer's own
+        /// SteamID while the server runs.
+        /// </remarks>
         public ulong RemoteSteamId
         {
             get => _remoteSteamId;
@@ -50,12 +70,41 @@ namespace Fishworks
         /// <summary>
         /// How long a link may spend connecting before Steam gives up, in seconds, or zero to keep Steam's own value of 10.
         /// </summary>
-        /// <remarks>Applied to links opened after it is set.</remarks>
+        /// <remarks>
+        /// Applied to links opened after it is set. A client that has to wait for Steam's network config before it can dial gives up
+        /// after the same time, with <see cref="DisconnectReason.ConnectingTimedOut"/>.
+        /// </remarks>
         public int ConnectingTimeoutSeconds
         {
             get => _connectingTimeoutSeconds;
             set => _connectingTimeoutSeconds = Math.Max(0, value);
         }
+        /// <summary>
+        /// Why the client last stopped, as this side decided or as the server sent it, or <see cref="DisconnectReason.None"/> before it first stopped.
+        /// </summary>
+        /// <remarks>
+        /// <para>Set before FishNet hears the client has stopped, so a handler of that state change can read it.</para>
+        /// <para>
+        /// A stopping server sends FishNet's disconnect message ahead of its close, and FishNet stops the client on that message before
+        /// Steam has the close. So a stop made while a message from the server is handed over waits up to 500 milliseconds for the
+        /// server's close: FishNet hears Stopping at once, while this reads <see cref="DisconnectReason.None"/>, and hears Stopped once
+        /// the reason is known. A close that has not arrived by then, or a client that stops itself from a message handler, reads
+        /// <see cref="DisconnectReason.ClientStopped"/>; such a client's close reaches the server up to that long later.
+        /// </para>
+        /// </remarks>
+        public DisconnectReason LastDisconnectReason { get; private set; }
+        /// <summary>
+        /// FishNet's kick reason when <see cref="LastDisconnectReason"/> is <see cref="DisconnectReason.Kicked"/>, otherwise <see cref="KickReason.Unset"/>.
+        /// </summary>
+        /// <remarks>
+        /// The server sends it with the close, which FishNet's own kick does not. It travels when Fishworks is the server's only transport;
+        /// under a multiplexing transport a kick reads as <see cref="DisconnectReason.Disconnected"/>.
+        /// </remarks>
+        public KickReason LastKickReason { get; private set; }
+        /// <summary>
+        /// The text that came with <see cref="LastDisconnectReason"/>: the one the closing side sent, or Steam's own for a link Steam ended.
+        /// </summary>
+        public string LastDisconnectText { get; private set; } = string.Empty;
         /// <summary>
         /// The largest unreliable packet FishNet hands this transport, in bytes.
         /// </summary>
@@ -151,8 +200,16 @@ namespace Fishworks
         /// </summary>
         /// <param name="value">The timeout, in seconds, rounded up to a whole second; zero keeps Steam's own value.</param>
         /// <param name="asServer">Ignored: server and client share one value.</param>
-        /// <remarks>Steam keeps links alive on its own thread, so a game hitch does not trip it. Applied to links opened after the call.</remarks>
-        public override void SetTimeout(float value, bool asServer) => _idleTimeoutSeconds = Math.Max(0, (int)Math.Ceiling(value));
+        /// <remarks>
+        /// Steam keeps links alive on its own thread, so a game hitch does not trip it. Applied at once to every open link, the server's
+        /// and the client's, and to every link opened after.
+        /// </remarks>
+        public override void SetTimeout(float value, bool asServer)
+        {
+            _idleTimeoutSeconds = Math.Max(0, (int)Math.Ceiling(value));
+
+            ApplyIdleTimeout();
+        }
 
         /// <inheritdoc/>
         public override int GetMaximumClients() => _maximumClients;
@@ -214,11 +271,10 @@ namespace Fishworks
         public override ushort GetPort() => _port;
 
         /// <summary>
-        /// Reports whether a client is carried in process rather than over a network.
+        /// Hands the idle timeout to every open link, once it has changed.
         /// </summary>
-        /// <param name="connectionId">The client.</param>
-        /// <returns><see langword="false"/>: every client rides a Steam link, so FishNet keeps its checks on for all of them.</returns>
-        public override bool IsLocalTransport(int connectionId) => false;
+        /// <remarks>Without Steamworks.NET there are no links, so the call compiles away.</remarks>
+        partial void ApplyIdleTimeout();
 
         /// <summary>
         /// Logs a message, to FishNet's log once a NetworkManager initialized this transport and to Unity's console before then.
