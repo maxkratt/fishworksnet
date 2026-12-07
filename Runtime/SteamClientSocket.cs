@@ -98,9 +98,21 @@ namespace Fishworks
         /// </summary>
         private long _peerCloseDeadlineTimestamp;
         /// <summary>
+        /// The packet loss <see cref="GetPacketLoss"/> last read from Steam.
+        /// </summary>
+        private float _packetLoss;
+        /// <summary>
+        /// The <see cref="Stopwatch"/> timestamp at which <see cref="_packetLoss"/> was last read, or zero when it has not been read.
+        /// </summary>
+        private long _packetLossTimestamp;
+        /// <summary>
         /// The NetworkManager logs go through.
         /// </summary>
         private NetworkManager NetworkManager => _transport.NetworkManager;
+        /// <summary>
+        /// How long a read of the packet loss is kept before Steam is asked again, in <see cref="Stopwatch"/> ticks.
+        /// </summary>
+        private static readonly long PacketLossRefreshTicks = Stopwatch.Frequency / 2;
         /// <summary>
         /// How long a stop made while a message from the server is handed over waits for the server's close, in milliseconds.
         /// </summary>
@@ -139,6 +151,8 @@ namespace Fishworks
                 return false;
 
             _isLinkDropDue = false;
+            _packetLoss = 0f;
+            _packetLossTimestamp = 0L;
             _fromServer.Clear();
 
             // A peer running its own server only ever joins that server, so a target left from an earlier join is ignored rather than dialled.
@@ -409,7 +423,25 @@ namespace Fishworks
         /// Gets the share of packets lost on the way from the server.
         /// </summary>
         /// <returns>The loss, from 0 to 1, or 0 while Steam has not measured the link.</returns>
-        public float GetPacketLoss() => TryGetLinkStatus(out SteamLinkStatus linkStatus) ? linkStatus.LocalPacketLoss : 0f;
+        /// <remarks>Steam is asked at most twice a second; a read in between returns the last answer.</remarks>
+        public float GetPacketLoss()
+        {
+            long timestamp = Stopwatch.GetTimestamp();
+
+            if (_packetLossTimestamp != 0L && timestamp - _packetLossTimestamp < PacketLossRefreshTicks)
+                return _packetLoss;
+
+            SteamNetworkingInterface steamNetworkingInterface = SteamNetworkingInterface.Client;
+            float localQuality = -1f;
+
+            if (_steamConnection != HSteamNetConnection.Invalid && !steamNetworkingInterface.IsShutDown() && steamNetworkingInterface.GetConnectionRealTimeStatus(_steamConnection, out SteamNetConnectionRealTimeStatus_t realTimeStatus) is EResult.k_EResultOK)
+                localQuality = realTimeStatus.m_flConnectionQualityLocal;
+
+            _packetLoss = localQuality < 0f ? 0f : 1f - localQuality;
+            _packetLossTimestamp = timestamp;
+
+            return _packetLoss;
+        }
 
         /// <summary>
         /// Called by this peer's server as it stops: the host's own client loses its server with it.

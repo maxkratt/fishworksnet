@@ -164,6 +164,14 @@ namespace Fishworks
         /// </summary>
         private bool _isUnpairingLoopback;
         /// <summary>
+        /// The mean packet loss <see cref="GetPacketLoss"/> last read from Steam.
+        /// </summary>
+        private float _packetLoss;
+        /// <summary>
+        /// The <see cref="Stopwatch"/> timestamp at which <see cref="_packetLoss"/> was last read, or zero when it has not been read.
+        /// </summary>
+        private long _packetLossTimestamp;
+        /// <summary>
         /// The NetworkManager logs go through.
         /// </summary>
         private NetworkManager NetworkManager => _transport.NetworkManager;
@@ -171,6 +179,10 @@ namespace Fishworks
         /// The interface the server runs on, as log lines name it.
         /// </summary>
         private string InterfaceName => NetworkingInterface == SteamNetworkingInterface.GameServer ? "game server" : "user";
+        /// <summary>
+        /// How long a read of the packet loss is kept before Steam is asked again, in <see cref="Stopwatch"/> ticks.
+        /// </summary>
+        private static readonly long PacketLossRefreshTicks = Stopwatch.Frequency / 2;
         /// <summary>
         /// The other end of the host's own link, as close logs name it.
         /// </summary>
@@ -223,6 +235,8 @@ namespace Fishworks
             _sendBatch.NetworkingInterface = steamNetworkingInterface;
             _sendBatch.SendBufferBytes = _transport.GetSendBufferBytes();
             _idPool.Reset();
+            _packetLoss = 0f;
+            _packetLossTimestamp = 0L;
 
             ListenSocket = CreateListenSocket(steamNetworkingInterface);
             _pollGroup = steamNetworkingInterface.CreatePollGroup();
@@ -524,21 +538,33 @@ namespace Fishworks
         /// Gets the mean share of packets lost on the way from the clients, over every link Steam has measured.
         /// </summary>
         /// <returns>The loss, from 0 to 1, or 0 with no measured link.</returns>
+        /// <remarks>Steam is asked at most twice a second; a read in between returns the last answer.</remarks>
         public float GetPacketLoss()
         {
+            long timestamp = Stopwatch.GetTimestamp();
+
+            if (_packetLossTimestamp != 0L && timestamp - _packetLossTimestamp < PacketLossRefreshTicks)
+                return _packetLoss;
+
             float packetLossSum = 0f;
             int measuredLinkCount = 0;
 
-            foreach (HSteamNetConnection steamConnection in _steamConnectionsById.Values)
+            if (!NetworkingInterface.IsShutDown())
             {
-                if (!FishworksTransport.TryReadLinkStatus(NetworkingInterface, steamConnection, out SteamLinkStatus linkStatus) || linkStatus.LocalQuality < 0f)
-                    continue;
+                foreach (HSteamNetConnection steamConnection in _steamConnectionsById.Values)
+                {
+                    if (steamConnection == HSteamNetConnection.Invalid || NetworkingInterface.GetConnectionRealTimeStatus(steamConnection, out SteamNetConnectionRealTimeStatus_t realTimeStatus) is not EResult.k_EResultOK || realTimeStatus.m_flConnectionQualityLocal < 0f)
+                        continue;
 
-                packetLossSum += linkStatus.LocalPacketLoss;
-                measuredLinkCount++;
+                    packetLossSum += 1f - realTimeStatus.m_flConnectionQualityLocal;
+                    measuredLinkCount++;
+                }
             }
 
-            return measuredLinkCount == 0 ? 0f : packetLossSum / measuredLinkCount;
+            _packetLoss = measuredLinkCount == 0 ? 0f : packetLossSum / measuredLinkCount;
+            _packetLossTimestamp = timestamp;
+
+            return _packetLoss;
         }
 
         /// <summary>

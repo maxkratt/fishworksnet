@@ -1,5 +1,8 @@
 # Changelog
 
+## Fishworks 0.5.4
+- `GetPacketLoss` asks Steam for a link's quality only, where it also fetched the link's connection info, and keeps its answer for half a second, so reading it every frame costs one Steam call per link twice a second.
+
 ## Fishworks 0.5.3
 - A client refused before it connected still reads why when the server stops straight after: `Refused` or `ServerFull`, or `ServerStopped` for a client that tries to join a server that has just stopped. Steam tells such a client nothing until it asks to connect again, half a second later, and ignores it once the listen socket has closed, so the client used to time out instead. A stopped server now keeps its listen socket open until 5 seconds after its last refusal, and for 5 seconds after the stop once a client tries to join, where it kept it for one second.
 
