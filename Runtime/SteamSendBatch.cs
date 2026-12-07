@@ -28,6 +28,10 @@ namespace Fishworks
         /// <remarks>A handle opened on one interface is unknown to the other, which is why each socket has a batch of its own.</remarks>
         public SteamNetworkingInterface NetworkingInterface = SteamNetworkingInterface.Client;
         /// <summary>
+        /// The transport that owns the socket, whose diagnostics count the sends Steam refuses.
+        /// </summary>
+        public FishworksTransport Transport;
+        /// <summary>
         /// The reliable messages the last <see cref="Flush"/> saw Steam refuse, for the socket to close their links; the socket clears it.
         /// </summary>
         public readonly List<RefusedSend> RefusedReliableSends = new();
@@ -121,6 +125,24 @@ namespace Fishworks
         }
 
         /// <summary>
+        /// Gets the payload bytes of the reliable messages a connection has waiting for Steam to have room.
+        /// </summary>
+        /// <param name="steamConnection">The connection.</param>
+        /// <returns>The queued payload bytes, or zero when the connection has none.</returns>
+        public uint GetQueuedReliableBytes(HSteamNetConnection steamConnection)
+        {
+            if (!_queuedReliableSends.TryGetValue(steamConnection, out Queue<StagedSend> queuedReliableSends))
+                return 0;
+
+            uint queuedBytes = 0;
+
+            foreach (StagedSend stagedSend in queuedReliableSends)
+                queuedBytes += (uint)stagedSend.PayloadBytes;
+
+            return queuedBytes;
+        }
+
+        /// <summary>
         /// Moves every reliable message a connection has waiting into the next flush, whether or not Steam has room for them.
         /// </summary>
         /// <param name="steamConnection">The connection.</param>
@@ -199,8 +221,15 @@ namespace Fishworks
                 EResult result = (EResult)(-_results[i]);
 
                 // The peer has already closed this link and Steam's report of it is on its way, so the message has no one to reach.
-                if (result is EResult.k_EResultNoConnection || !stagedSend.IsReliable)
+                if (result is EResult.k_EResultNoConnection)
                     continue;
+
+                if (!stagedSend.IsReliable)
+                {
+                    Transport.RefusedUnreliableSendCount++;
+
+                    continue;
+                }
 
                 RefusedReliableSends.Add(new(stagedSend.SteamConnection, stagedSend.PayloadBytes, result));
             }

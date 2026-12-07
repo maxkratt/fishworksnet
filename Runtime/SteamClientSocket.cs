@@ -131,7 +131,11 @@ namespace Fishworks
         /// Creates a new instance.
         /// </summary>
         /// <param name="transport">The transport this socket belongs to.</param>
-        public SteamClientSocket(FishworksTransport transport) => _transport = transport;
+        public SteamClientSocket(FishworksTransport transport)
+        {
+            _transport = transport;
+            _sendBatch.Transport = transport;
+        }
 
         /// <summary>
         /// Joins this peer's own server in process when it runs one, otherwise starts connecting to the server
@@ -245,6 +249,8 @@ namespace Fishworks
         /// <param name="segment">The packet, which FishNet reuses once this returns.</param>
         public void Send(byte channelId, ArraySegment<byte> segment)
         {
+            _transport.RecordPacketSize(channelId, segment.Count);
+
             if (State is not LocalConnectionState.Started || _isLinkDropDue)
                 return;
 
@@ -370,6 +376,7 @@ namespace Fishworks
                     continue;
 
                 isLinkRefused = true;
+                _transport.RefusedReliableSendCount++;
 
                 NetworkManager.LogError($"Steam refused a reliable message of [{refusedSend.PayloadBytes}] bytes: [{refusedSend.Result}]. The link is closed, because the peers can no longer agree. Raise [{nameof(FishworksTransport.SendBufferSizeBytes)}] above [{_sendBatch.SendBufferBytes}] bytes if the message was larger than that.");
             }
@@ -400,7 +407,15 @@ namespace Fishworks
         /// </summary>
         /// <param name="linkStatus">The status.</param>
         /// <returns><see langword="true"/> when the client has a Steam link and Steam reported it.</returns>
-        public bool TryGetLinkStatus(out SteamLinkStatus linkStatus) => FishworksTransport.TryReadLinkStatus(SteamNetworkingInterface.Client, _steamConnection, out linkStatus);
+        public bool TryGetLinkStatus(out SteamLinkStatus linkStatus)
+        {
+            if (!FishworksTransport.TryReadLinkStatus(SteamNetworkingInterface.Client, _steamConnection, out linkStatus))
+                return false;
+
+            linkStatus = linkStatus.WithQueuedReliableBytes(_sendBatch.GetQueuedReliableBytes(_steamConnection));
+
+            return true;
+        }
 
         /// <summary>
         /// Gets the identity of the server this client is linked to over Steam.

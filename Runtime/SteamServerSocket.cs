@@ -209,7 +209,11 @@ namespace Fishworks
         /// Creates a new instance.
         /// </summary>
         /// <param name="transport">The transport this socket belongs to.</param>
-        public SteamServerSocket(FishworksTransport transport) => _transport = transport;
+        public SteamServerSocket(FishworksTransport transport)
+        {
+            _transport = transport;
+            _sendBatch.Transport = transport;
+        }
 
         /// <summary>
         /// Opens the listen socket for <see cref="FishworksTransport.Addressing"/> and a poll group, on the interface
@@ -369,6 +373,8 @@ namespace Fishworks
         /// <param name="connectionId">The client.</param>
         public void Send(byte channelId, ArraySegment<byte> segment, int connectionId)
         {
+            _transport.RecordPacketSize(channelId, segment.Count);
+
             if (State is not LocalConnectionState.Started)
                 return;
 
@@ -531,7 +537,12 @@ namespace Fishworks
         {
             linkStatus = default;
 
-            return _steamConnectionsById.TryGetValue(connectionId, out HSteamNetConnection steamConnection) && FishworksTransport.TryReadLinkStatus(NetworkingInterface, steamConnection, out linkStatus);
+            if (!_steamConnectionsById.TryGetValue(connectionId, out HSteamNetConnection steamConnection) || !FishworksTransport.TryReadLinkStatus(NetworkingInterface, steamConnection, out linkStatus))
+                return false;
+
+            linkStatus = linkStatus.WithQueuedReliableBytes(_sendBatch.GetQueuedReliableBytes(steamConnection));
+
+            return true;
         }
 
         /// <summary>
@@ -816,6 +827,7 @@ namespace Fishworks
                 if (!isLinkOpen || _refusedSteamConnections.Contains(steamConnection))
                     continue;
 
+                _transport.RefusedReliableSendCount++;
                 _refusedSteamConnections.Add(steamConnection);
 
                 NetworkManager.LogError($"Steam refused a reliable message of [{refusedSend.PayloadBytes}] bytes: [{refusedSend.Result}]. The link is closed, because the peers can no longer agree. Raise [{nameof(FishworksTransport.SendBufferSizeBytes)}] above [{_sendBatch.SendBufferBytes}] bytes if the message was larger than that.");

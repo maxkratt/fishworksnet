@@ -1,5 +1,10 @@
 # Changelog
 
+## Fishworks 0.6.0
+- `RefusedReliableSendCount` and `RefusedUnreliableSendCount` count the sends Steam refused: a refused reliable send closes its link with `SendRefused`, a refused unreliable send is dropped.
+- `LargestReliablePacketBytes` and `LargestUnreliablePacketBytes` hold the largest packet FishNet has handed the transport on each channel.
+- `SteamLinkStatus.QueuedReliableBytes` reports the reliable bytes the transport is holding back until Steam's send buffer has room, which `PendingReliableBytes` does not include.
+
 ## Fishworks 0.5.4
 - `GetPacketLoss` asks Steam for a link's quality only, where it also fetched the link's connection info, and keeps its answer for half a second, so reading it every frame costs one Steam call per link twice a second.
 

@@ -55,6 +55,10 @@ namespace Fishworks
         /// </summary>
         public readonly uint SentUnacknowledgedReliableBytes;
         /// <summary>
+        /// The reliable bytes the transport is holding back until Steam has room, which <see cref="PendingReliableBytes"/> does not include.
+        /// </summary>
+        public readonly uint QueuedReliableBytes;
+        /// <summary>
         /// True when Steam carries the link over Valve's relay network, so neither side learned the other's IP address.
         /// </summary>
         /// <remarks>
@@ -67,6 +71,33 @@ namespace Fishworks
         /// The share of packets lost on the way to this side, from 0 to 1, or 0 while Steam has no measurement.
         /// </summary>
         public float LocalPacketLoss => LocalQuality < 0f ? 0f : 1f - LocalQuality;
+
+        /// <summary>
+        /// Creates a copy of a status with the reliable bytes the transport is holding back.
+        /// </summary>
+        /// <param name="source">The status to copy.</param>
+        /// <param name="queuedReliableBytes">The reliable bytes the transport is holding back until Steam has room.</param>
+        private SteamLinkStatus(in SteamLinkStatus source, uint queuedReliableBytes)
+        {
+            PingMilliseconds = source.PingMilliseconds;
+            LocalQuality = source.LocalQuality;
+            RemoteQuality = source.RemoteQuality;
+            OutBytesPerSecond = source.OutBytesPerSecond;
+            InBytesPerSecond = source.InBytesPerSecond;
+            SendRateBytesPerSecond = source.SendRateBytesPerSecond;
+            PendingReliableBytes = source.PendingReliableBytes;
+            PendingUnreliableBytes = source.PendingUnreliableBytes;
+            SentUnacknowledgedReliableBytes = source.SentUnacknowledgedReliableBytes;
+            QueuedReliableBytes = queuedReliableBytes;
+            IsRelayed = source.IsRelayed;
+        }
+
+        /// <summary>
+        /// Creates a copy of this status with the reliable bytes the transport is holding back.
+        /// </summary>
+        /// <param name="queuedReliableBytes">The reliable bytes the transport is holding back until Steam has room.</param>
+        /// <returns>The copy.</returns>
+        internal SteamLinkStatus WithQueuedReliableBytes(uint queuedReliableBytes) => new(in this, queuedReliableBytes);
 #if FISHWORKS_STEAMWORKS_ENABLED
 
         /// <summary>
@@ -85,6 +116,7 @@ namespace Fishworks
             PendingReliableBytes = (uint)realTimeStatus.m_cbPendingReliable;
             PendingUnreliableBytes = (uint)realTimeStatus.m_cbPendingUnreliable;
             SentUnacknowledgedReliableBytes = (uint)realTimeStatus.m_cbSentUnackedReliable;
+            QueuedReliableBytes = 0;
             IsRelayed = isRelayed;
         }
 #endif
