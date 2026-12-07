@@ -39,10 +39,17 @@ namespace Fishworks
         /// <see cref="HSteamListenSocket.Invalid"/>.
         /// </summary>
         /// <remarks>
+        /// <para>
         /// Steam destroys a listen socket's connections with it, before a close it was just given has left, so its clients would hear
         /// nothing and time out. A client that tries to join meanwhile is refused as the server having stopped. A server started again
-        /// within that second closes the old socket at once, so a client it just closed may then read TimedOut or ConnectionProblem
-        /// instead of ServerStopped.
+        /// meanwhile closes the old socket at once, so a client it just closed may then read TimedOut or ConnectionProblem instead of
+        /// ServerStopped.
+        /// </para>
+        /// <para>
+        /// A client refused before it connected is sent nothing at all: Steam tells it why only in answer to its next connect request,
+        /// which it repeats every half second, and ignores those requests once the listen socket has closed. So the socket stays open
+        /// longer when such a client was refused shortly before the stop, or tries to join after it.
+        /// </para>
         /// </remarks>
         public HSteamListenSocket RetiringListenSocket { get; private set; } = HSteamListenSocket.Invalid;
         /// <summary>
@@ -143,6 +150,16 @@ namespace Fishworks
         /// </summary>
         private long _listenSocketRetireTimestamp;
         /// <summary>
+        /// The <see cref="Stopwatch"/> timestamp <see cref="RetiringListenSocket"/> is closed at when a client tries to join through it,
+        /// which is the latest it is ever closed.
+        /// </summary>
+        private long _listenSocketRetireLatestTimestamp;
+        /// <summary>
+        /// The <see cref="Stopwatch"/> timestamp until which the listen socket stays open for Steam to answer the client last refused,
+        /// or zero when none was refused through this listen socket.
+        /// </summary>
+        private long _refusalAnswerTimestamp;
+        /// <summary>
         /// True while the host's own client is being unpaired, so a handler cannot unpair it again.
         /// </summary>
         private bool _isUnpairingLoopback;
@@ -163,6 +180,14 @@ namespace Fishworks
         /// </summary>
         /// <remarks>Long enough for Steam to send a close again when the first is lost on the way.</remarks>
         private const int ListenSocketRetireMilliseconds = 1000;
+        /// <summary>
+        /// How long the listen socket stays open after a client is refused before it connected, in milliseconds, so Steam can tell it why.
+        /// </summary>
+        /// <remarks>
+        /// Steam sends a refused client nothing until the client asks to connect again, which it does every half second, so this covers
+        /// several of those requests or their answers being lost on the way.
+        /// </remarks>
+        private const int RefusalAnswerMilliseconds = 5000;
         /// <summary>
         /// The index of the one fake port the server asks Steam for.
         /// </summary>
@@ -264,6 +289,9 @@ namespace Fishworks
 
             NetworkingInterface.CloseConnection(statusChange.m_hConn, linkClose.EndReason, linkClose.Text, isLingering: false);
             _transport.LogClosed(DescribeSteamClient(statusChange.m_info.m_identityRemote.GetSteamID64()), linkClose, isLoopback: false, hasSteamConnection: true);
+
+            // Steam tells this client why only when it asks again, so the socket stays open for the longest a stopped server keeps it.
+            _listenSocketRetireTimestamp = _listenSocketRetireLatestTimestamp;
         }
 
         /// <summary>
@@ -726,6 +754,10 @@ namespace Fishworks
                 _transport.LogClosed(DescribeSteamClient(joiningSteamId.Value), linkClose, isLoopback: false, hasSteamConnection: true);
             }
 
+            // A joining client has not connected either, so it too hears of this close only when it next asks.
+            if (_joiningSteamIds.Count > 0)
+                HoldListenSocketForRefusal();
+
             ReleaseListenSocket(isRetiring: true);
             SetState(LocalConnectionState.Stopped);
 
@@ -942,8 +974,17 @@ namespace Fishworks
         private void Refuse(HSteamNetConnection steamConnection, ulong steamId, LinkClose linkClose)
         {
             CloseSteamConnection(steamConnection, linkClose, isLingering: false);
+            HoldListenSocketForRefusal();
+
             _transport.LogClosed(DescribeSteamClient(steamId), linkClose, isLoopback: false, hasSteamConnection: true);
         }
+
+        /// <summary>
+        /// Notes that a client was just closed before it connected, so a server stopped soon after keeps its listen socket open until
+        /// Steam has had the time to tell that client why.
+        /// </summary>
+        /// <remarks>See <see cref="RetiringListenSocket"/>.</remarks>
+        private void HoldListenSocketForRefusal() => _refusalAnswerTimestamp = Stopwatch.GetTimestamp() + RefusalAnswerMilliseconds * Stopwatch.Frequency / 1000;
 
         /// <summary>
         /// Closes a client's Steam handle with a reason it can read, and remembers it, so a status change queued for it is not acted on after.
@@ -1085,7 +1126,9 @@ namespace Fishworks
         /// <summary>
         /// Closes the listen socket, or keeps it as <see cref="RetiringListenSocket"/>, closes the poll group, and forgets every client.
         /// </summary>
-        /// <param name="isRetiring">True to keep the listen socket open briefly, so the closes just sent to its clients go out.</param>
+        /// <param name="isRetiring">
+        /// True to keep the listen socket open briefly, so the closes just sent to its clients go out and a client just refused is told why.
+        /// </param>
         /// <remarks>With Steam shut down the handles died with it, so they are only forgotten.</remarks>
         private void ReleaseListenSocket(bool isRetiring)
         {
@@ -1095,8 +1138,11 @@ namespace Fishworks
             {
                 if (IsListening && isRetiring)
                 {
+                    long timestamp = Stopwatch.GetTimestamp();
+
                     RetiringListenSocket = ListenSocket;
-                    _listenSocketRetireTimestamp = Stopwatch.GetTimestamp() + ListenSocketRetireMilliseconds * Stopwatch.Frequency / 1000;
+                    _listenSocketRetireTimestamp = Math.Max(timestamp + ListenSocketRetireMilliseconds * Stopwatch.Frequency / 1000, _refusalAnswerTimestamp);
+                    _listenSocketRetireLatestTimestamp = timestamp + RefusalAnswerMilliseconds * Stopwatch.Frequency / 1000;
                 }
                 else if (IsListening)
                 {
@@ -1109,6 +1155,7 @@ namespace Fishworks
 
             ListenSocket = HSteamListenSocket.Invalid;
             _pollGroup = HSteamNetPollGroup.Invalid;
+            _refusalAnswerTimestamp = 0;
 
             _idsBySteamConnection.Clear();
             _steamConnectionsById.Clear();

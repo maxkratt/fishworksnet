@@ -1,5 +1,8 @@
 # Changelog
 
+## Fishworks 0.5.3
+- A client refused before it connected still reads why when the server stops straight after: `Refused` or `ServerFull`, or `ServerStopped` for a client that tries to join a server that has just stopped. Steam tells such a client nothing until it asks to connect again, half a second later, and ignores it once the listen socket has closed, so the client used to time out instead. A stopped server now keeps its listen socket open until 5 seconds after its last refusal, and for 5 seconds after the stop once a client tries to join, where it kept it for one second.
+
 ## Fishworks 0.5.2
 - A send rate or send buffer setting above `int.MaxValue` is held at `int.MaxValue`. It used to turn negative, which switched off the wait for send room.
 - Unreliable sends take Steam's per-message framing out of the send room estimate, as reliable sends do.
