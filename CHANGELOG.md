@@ -1,5 +1,8 @@
 # Changelog
 
+## Fishworks 0.9.1
+- Turning `SimulatedConditionsEnabled` off, or shutting the transport down, returns Steam's simulated condition values to Steam's own defaults. It used to write zeros, which left Steam's jitter ceiling, jitter share and reorder delay off their defaults for the rest of the process.
+
 ## Fishworks 0.9.0
 - An inspector for `FishworksTransport`. It shows only the settings the chosen addressing uses, groups the rest under Session, Identity, Advanced and Simulated Conditions, gives timeouts and send settings their units, and warns when the minimum send rate is above the maximum or the send buffer is smaller than one reliable message. In play mode it shows the server and client state and a Fake IP server's address with a copy button.
 - When Steamworks.NET is missing or compiled out, the inspector says which of the package, Git, the `DISABLESTEAMWORKS` define or the build target is the cause, and offers to add the Steamworks.NET package.

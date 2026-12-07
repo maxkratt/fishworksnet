@@ -88,6 +88,23 @@ namespace Fishworks
         public bool SetGlobalFloat(ESteamNetworkingConfigValue configValue, float value) => SetGlobal(configValue, ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Float, BitConverter.SingleToInt32Bits(value));
 
         /// <summary>
+        /// Returns one process-wide option to Steam's own default.
+        /// </summary>
+        /// <param name="configValue">The option.</param>
+        /// <param name="dataType">The option's type.</param>
+        /// <returns><see langword="true"/> when Steam took the reset.</returns>
+        /// <remarks>Steam restores an option's default when it is set with no value.</remarks>
+        public bool ResetGlobal(ESteamNetworkingConfigValue configValue, ESteamNetworkingConfigDataType dataType)
+        {
+            if (SetConfigValue(configValue, ESteamNetworkingConfigScope.k_ESteamNetworkingConfig_Global, IntPtr.Zero, dataType, IntPtr.Zero))
+                return true;
+
+            Debug.LogWarning($"Steam refused to reset the global option [{configValue}].");
+
+            return false;
+        }
+
+        /// <summary>
         /// Reads an integer option's process-wide value, which connections take unless they set their own.
         /// </summary>
         /// <param name="configValue">The option.</param>

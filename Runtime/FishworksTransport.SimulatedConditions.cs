@@ -10,7 +10,7 @@ namespace Fishworks
         /// <remarks>
         /// Steam keeps these values for the whole process, so the conditions apply to every Steam link in it, including links other code
         /// owns. They affect outgoing packets only, and the host's own client, which is paired in process, is unaffected. They stack with
-        /// FishNet's LatencySimulator when both are on. Turning this off, or shutting the transport down, returns Steam's values to zero.
+        /// FishNet's LatencySimulator when both are on. Turning this off, or shutting the transport down, returns Steam's values to its own defaults.
         /// </remarks>
         public bool SimulatedConditionsEnabled
         {

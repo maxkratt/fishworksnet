@@ -202,7 +202,7 @@ namespace Fishworks
 
             if (_hasAppliedSimulatedConditions)
             {
-                WriteSimulatedConditions(latencyMilliseconds: 0, jitterMilliseconds: 0, packetLossChance: 0f, outOfOrderChance: 0f, duplicateChance: 0f);
+                ResetSimulatedConditions();
                 _hasAppliedSimulatedConditions = false;
             }
 
@@ -572,7 +572,7 @@ namespace Fishworks
                 if (!_hasAppliedSimulatedConditions)
                     return;
 
-                WriteSimulatedConditions(latencyMilliseconds: 0, jitterMilliseconds: 0, packetLossChance: 0f, outOfOrderChance: 0f, duplicateChance: 0f);
+                ResetSimulatedConditions();
                 _hasAppliedSimulatedConditions = false;
 
                 return;
@@ -742,6 +742,30 @@ namespace Fishworks
             }
 
             return isWritten;
+        }
+
+        /// <summary>
+        /// Returns the simulated network conditions to Steam's own defaults on every Steam interface that is up.
+        /// </summary>
+        /// <remarks>Steam's defaults are not all zero: its jitter ceiling, jitter share and reorder delay have values of their own.</remarks>
+        private static void ResetSimulatedConditions()
+        {
+            SteamNetworkingInterface[] steamNetworkingInterfaces = { SteamNetworkingInterface.Client, SteamNetworkingInterface.GameServer };
+
+            foreach (SteamNetworkingInterface steamNetworkingInterface in steamNetworkingInterfaces)
+            {
+                if (steamNetworkingInterface.IsShutDown())
+                    continue;
+
+                steamNetworkingInterface.ResetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_FakePacketLag_Send, ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Int32);
+                steamNetworkingInterface.ResetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_FakePacketJitter_Send_Avg, ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Float);
+                steamNetworkingInterface.ResetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_FakePacketJitter_Send_Max, ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Float);
+                steamNetworkingInterface.ResetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_FakePacketJitter_Send_Pct, ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Float);
+                steamNetworkingInterface.ResetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_FakePacketLoss_Send, ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Float);
+                steamNetworkingInterface.ResetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_FakePacketReorder_Send, ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Float);
+                steamNetworkingInterface.ResetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_FakePacketReorder_Time, ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Int32);
+                steamNetworkingInterface.ResetGlobal(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_FakePacketDup_Send, ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Float);
+            }
         }
 
         /// <summary>
