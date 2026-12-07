@@ -1,5 +1,11 @@
 # Changelog
 
+## Fishworks 0.9.0
+- An inspector for `FishworksTransport`. It shows only the settings the chosen addressing uses, groups the rest under Session, Identity, Advanced and Simulated Conditions, gives timeouts and send settings their units, and warns when the minimum send rate is above the maximum or the send buffer is smaller than one reliable message. In play mode it shows the server and client state and a Fake IP server's address with a copy button.
+- When Steamworks.NET is missing or compiled out, the inspector says which of the package, Git, the `DISABLESTEAMWORKS` define or the build target is the cause, and offers to add the Steamworks.NET package.
+- The Identity group adds or removes a `SteamTicketAuthenticator` on the same object.
+- An inspector for `SteamTicketAuthenticator`.
+
 ## Fishworks 0.8.0
 - `ApplyCommandLineArguments` reads `-port`, `-steamid` and `-address` from the launch arguments into the port, `RemoteSteamId` and `RemoteAddress`. The transport never calls it itself: call it before starting the server or client. It takes `-port 27016` and `-port=27016`, one dash or two, in any letter case, and a value that does not parse is logged and leaves the setting as it was.
 

@@ -1,0 +1,25 @@
+{
+    "name": "Fishworks.Editor",
+    "rootNamespace": "Fishworks.Editing",
+    "references": [
+        "FishNet.Runtime",
+        "Fishworks.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.rlabrecque.steamworks.net",
+            "expression": "",
+            "define": "FISHWORKS_STEAMWORKS"
+        }
+    ],
+    "noEngineReferences": false
+}
