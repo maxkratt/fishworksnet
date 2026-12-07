@@ -1,5 +1,8 @@
 # Changelog
 
+## Fishworks 0.8.0
+- `ApplyCommandLineArguments` reads `-port`, `-steamid` and `-address` from the launch arguments into the port, `RemoteSteamId` and `RemoteAddress`. The transport never calls it itself: call it before starting the server or client. It takes `-port 27016` and `-port=27016`, one dash or two, in any letter case, and a value that does not parse is logged and leaves the setting as it was.
+
 ## Fishworks 0.7.0
 - `SimulatedConditionsEnabled` turns on Steam's own simulated network conditions for outgoing packets: `SimulatedLatencyMilliseconds`, `SimulatedJitterMilliseconds`, `SimulatedPacketLossChance`, `SimulatedOutOfOrderChance` and `SimulatedDuplicateChance`. They can change while links are open. Steam holds these values for the whole process, so they reach every Steam link in it, not one client, and the host's own client never crosses Steam and is unaffected. They add to FishNet's `LatencySimulator` when both are on. Off by default, and while it has never been on the transport leaves Steam's values alone.
 
