@@ -1,5 +1,8 @@
 # Changelog
 
+## Fishworks 0.7.0
+- `SimulatedConditionsEnabled` turns on Steam's own simulated network conditions for outgoing packets: `SimulatedLatencyMilliseconds`, `SimulatedJitterMilliseconds`, `SimulatedPacketLossChance`, `SimulatedOutOfOrderChance` and `SimulatedDuplicateChance`. They can change while links are open. Steam holds these values for the whole process, so they reach every Steam link in it, not one client, and the host's own client never crosses Steam and is unaffected. They add to FishNet's `LatencySimulator` when both are on. Off by default, and while it has never been on the transport leaves Steam's values alone.
+
 ## Fishworks 0.6.0
 - `RefusedReliableSendCount` and `RefusedUnreliableSendCount` count the sends Steam refused: a refused reliable send closes its link with `SendRefused`, a refused unreliable send is dropped.
 - `LargestReliablePacketBytes` and `LargestUnreliablePacketBytes` hold the largest packet FishNet has handed the transport on each channel.

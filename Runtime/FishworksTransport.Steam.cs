@@ -75,6 +75,11 @@ namespace Fishworks
         /// </summary>
         private Callback<SteamNetworkingFakeIPResult_t> _gameServerFakeIpResultCallback;
         /// <summary>
+        /// True while this transport has written simulated network conditions to Steam that it has not yet zeroed.
+        /// </summary>
+        /// <remarks>Steam keeps the values for the life of the process, so the transport zeroes them itself once it has set them.</remarks>
+        private bool _hasAppliedSimulatedConditions;
+        /// <summary>
         /// The priority of each lane; lower runs first. Both lanes share one, so neither starves the other.
         /// </summary>
         private static readonly int[] LanePriorities = { 0, 0 };
@@ -194,6 +199,12 @@ namespace Fishworks
             ClientSocket?.Stop();
             ServerSocket?.Stop();
             ServerSocket?.EndListenSocketRetirement();
+
+            if (_hasAppliedSimulatedConditions)
+            {
+                WriteSimulatedConditions(latencyMilliseconds: 0, jitterMilliseconds: 0, packetLossChance: 0f, outOfOrderChance: 0f, duplicateChance: 0f);
+                _hasAppliedSimulatedConditions = false;
+            }
 
             _clientStatusChangedCallback?.Dispose();
             _gameServerStatusChangedCallback?.Dispose();
@@ -321,6 +332,8 @@ namespace Fishworks
                 _clientFakeIpResultCallback ??= steamNetworkingInterface.CreateFakeIpResultCallback(OnClientFakeIpResult);
                 _relayNetworkStatusCallback ??= Callback<SteamRelayNetworkStatus_t>.Create(OnRelayNetworkStatusChanged);
             }
+
+            ApplySimulatedConditions(isStarting: true);
 
             return true;
         }
@@ -537,6 +550,57 @@ namespace Fishworks
             ClientSocket?.ApplyIdleTimeout();
         }
 
+        /// <inheritdoc/>
+        /// <remarks>
+        /// Steam's fake packet values are global to an interface, never per connection, so they are written to both interfaces. The
+        /// transport touches them only once the conditions have been turned on, and zeroes them again when they are turned off.
+        /// </remarks>
+        partial void ApplySimulatedConditions() => ApplySimulatedConditions(isStarting: false);
+
+        /// <summary>
+        /// Writes the simulated conditions to Steam when they are on, or zeroes them when they were on and no longer are.
+        /// </summary>
+        /// <param name="isStarting">True when the server or the client is about to start.</param>
+        /// <remarks>
+        /// The conditions are written only for a start or while the server or the client runs, so a setting changed on a stopped
+        /// transport waits for the next start and never outlives <see cref="Shutdown"/>.
+        /// </remarks>
+        private void ApplySimulatedConditions(bool isStarting)
+        {
+            if (!_simulatedConditionsEnabled)
+            {
+                if (!_hasAppliedSimulatedConditions)
+                    return;
+
+                WriteSimulatedConditions(latencyMilliseconds: 0, jitterMilliseconds: 0, packetLossChance: 0f, outOfOrderChance: 0f, duplicateChance: 0f);
+                _hasAppliedSimulatedConditions = false;
+
+                return;
+            }
+
+            bool isRunning = ServerSocket is { State: not LocalConnectionState.Stopped } || ClientSocket is { State: not LocalConnectionState.Stopped };
+
+            if (!isStarting && !isRunning)
+                return;
+
+            if (!WriteSimulatedConditions(_simulatedLatencyMilliseconds, _simulatedJitterMilliseconds, _simulatedPacketLossChance, _simulatedOutOfOrderChance, _simulatedDuplicateChance))
+                return;
+
+            bool isTurningOn = !_hasAppliedSimulatedConditions;
+            _hasAppliedSimulatedConditions = true;
+
+            if (!isTurningOn)
+                return;
+
+            const string Message = "Simulated network conditions are on and apply to every Steam link in the process, including links other code owns.";
+
+            // The setting can change before FishNet has initialized the transport, or after its NetworkManager is gone.
+            if (NetworkManager != null)
+                NetworkManager.LogWarning(Message);
+            else
+                Debug.LogWarning(Message);
+        }
+
         /// <summary>
         /// Unsubscribes from the ServerManager this transport took kick reasons from, if any.
         /// </summary>
@@ -645,6 +709,39 @@ namespace Fishworks
                 m_eDataType = ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Int32,
                 m_val = new() { m_int32 = value }
             };
+        }
+
+        /// <summary>
+        /// Writes the simulated network conditions to every Steam interface that is up.
+        /// </summary>
+        /// <param name="latencyMilliseconds">The delay added to every outgoing packet, in milliseconds.</param>
+        /// <param name="jitterMilliseconds">The most extra delay added to an outgoing packet, in milliseconds.</param>
+        /// <param name="packetLossChance">The chance an outgoing packet is lost, from 0 to 1.</param>
+        /// <param name="outOfOrderChance">The chance an outgoing packet is sent out of order, from 0 to 1.</param>
+        /// <param name="duplicateChance">The chance an outgoing packet is sent twice, from 0 to 1.</param>
+        /// <returns>True when at least one Steam interface was up to take them.</returns>
+        private static bool WriteSimulatedConditions(uint latencyMilliseconds, uint jitterMilliseconds, float packetLossChance, float outOfOrderChance, float duplicateChance)
+        {
+            SteamNetworkingInterface[] steamNetworkingInterfaces = { SteamNetworkingInterface.Client, SteamNetworkingInterface.GameServer };
+            bool isWritten = false;
+
+            foreach (SteamNetworkingInterface steamNetworkingInterface in steamNetworkingInterfaces)
+            {
+                if (steamNetworkingInterface.IsShutDown())
+                    continue;
+
+                isWritten = true;
+                steamNetworkingInterface.SetGlobalInt32(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_FakePacketLag_Send, ToInt32Setting(latencyMilliseconds));
+                steamNetworkingInterface.SetGlobalFloat(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_FakePacketJitter_Send_Avg, jitterMilliseconds / 2f);
+                steamNetworkingInterface.SetGlobalFloat(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_FakePacketJitter_Send_Max, jitterMilliseconds);
+                steamNetworkingInterface.SetGlobalFloat(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_FakePacketJitter_Send_Pct, jitterMilliseconds > 0 ? 100f : 0f);
+                steamNetworkingInterface.SetGlobalFloat(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_FakePacketLoss_Send, packetLossChance * 100f);
+                steamNetworkingInterface.SetGlobalFloat(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_FakePacketReorder_Send, outOfOrderChance * 100f);
+                steamNetworkingInterface.SetGlobalInt32(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_FakePacketReorder_Time, SimulatedReorderDelayMilliseconds);
+                steamNetworkingInterface.SetGlobalFloat(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_FakePacketDup_Send, duplicateChance * 100f);
+            }
+
+            return isWritten;
         }
 
         /// <summary>

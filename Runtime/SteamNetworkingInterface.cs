@@ -6,6 +6,7 @@
 using System;
 using System.Runtime.InteropServices;
 using Steamworks;
+using UnityEngine;
 
 namespace Fishworks
 {
@@ -69,6 +70,22 @@ namespace Fishworks
                 Marshal.FreeHGlobal(valuePointer);
             }
         }
+
+        /// <summary>
+        /// Sets one process-wide integer option, which connections take unless they set their own.
+        /// </summary>
+        /// <param name="configValue">The option.</param>
+        /// <param name="value">Its value.</param>
+        /// <returns><see langword="true"/> when Steam took the value.</returns>
+        public bool SetGlobalInt32(ESteamNetworkingConfigValue configValue, int value) => SetGlobal(configValue, ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Int32, value);
+
+        /// <summary>
+        /// Sets one process-wide float option, which connections take unless they set their own.
+        /// </summary>
+        /// <param name="configValue">The option.</param>
+        /// <param name="value">Its value.</param>
+        /// <returns><see langword="true"/> when Steam took the value.</returns>
+        public bool SetGlobalFloat(ESteamNetworkingConfigValue configValue, float value) => SetGlobal(configValue, ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Float, BitConverter.SingleToInt32Bits(value));
 
         /// <summary>
         /// Reads an integer option's process-wide value, which connections take unless they set their own.
@@ -286,6 +303,35 @@ namespace Fishworks
         /// <param name="isGameServer">True for the game server interface, false for the user's.</param>
         /// <returns>The matching instance.</returns>
         public static SteamNetworkingInterface Get(bool isGameServer) => isGameServer ? GameServer : Client;
+
+        /// <summary>
+        /// Sets one process-wide option, handing Steam a pointer to its four bytes.
+        /// </summary>
+        /// <param name="configValue">The option.</param>
+        /// <param name="dataType">The value's type.</param>
+        /// <param name="valueBits">The value's bits.</param>
+        /// <returns><see langword="true"/> when Steam took the value.</returns>
+        /// <remarks>The value is written to native memory for the call, so this is not for a hot path.</remarks>
+        private bool SetGlobal(ESteamNetworkingConfigValue configValue, ESteamNetworkingConfigDataType dataType, int valueBits)
+        {
+            IntPtr valuePointer = Marshal.AllocHGlobal(sizeof(int));
+
+            try
+            {
+                Marshal.WriteInt32(valuePointer, valueBits);
+
+                if (SetConfigValue(configValue, ESteamNetworkingConfigScope.k_ESteamNetworkingConfig_Global, IntPtr.Zero, dataType, valuePointer))
+                    return true;
+
+                Debug.LogWarning($"Steam refused the global option [{configValue}].");
+
+                return false;
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(valuePointer);
+            }
+        }
 
         /// <summary>
         /// The calls routed to <see cref="SteamNetworkingSockets"/> and <see cref="SteamNetworkingUtils"/>.
