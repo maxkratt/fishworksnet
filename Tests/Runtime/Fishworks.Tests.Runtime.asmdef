@@ -1,0 +1,38 @@
+{
+    "name": "Fishworks.Tests.Runtime",
+    "rootNamespace": "Fishworks.Tests",
+    "references": [
+        "FishNet.Runtime",
+        "Fishworks.Runtime",
+        "com.rlabrecque.steamworks.net",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor",
+        "LinuxStandalone64",
+        "macOSStandalone",
+        "WindowsStandalone32",
+        "WindowsStandalone64"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS",
+        "FISHWORKS_STEAMWORKS",
+        "!DISABLESTEAMWORKS"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.rlabrecque.steamworks.net",
+            "expression": "",
+            "define": "FISHWORKS_STEAMWORKS"
+        }
+    ],
+    "noEngineReferences": false
+}

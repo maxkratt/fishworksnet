@@ -179,6 +179,26 @@ namespace Fishworks.Editing
         }
 
         /// <summary>
+        /// Writes a byte count in the largest whole unit that reads cleanly.
+        /// </summary>
+        /// <param name="bytes">The count.</param>
+        /// <returns>The count, such as "4 MiB" or "300 KiB".</returns>
+        internal static string FormatBytes(long bytes)
+        {
+            if (bytes >= MebibyteBytes && bytes % MebibyteBytes == 0L)
+                return $"{bytes / MebibyteBytes} MiB";
+
+            return bytes >= KibibyteBytes ? $"{bytes / KibibyteBytes} KiB" : $"{bytes} B";
+        }
+
+        /// <summary>
+        /// Writes a timeout in seconds, reading zero as Steam's default.
+        /// </summary>
+        /// <param name="seconds">The timeout, or zero for Steam's default.</param>
+        /// <returns>The timeout, such as "15 s".</returns>
+        internal static string FormatSeconds(int seconds) => $"{(seconds == 0 ? SteamDefaultTimeoutSeconds : seconds)} s";
+
+        /// <summary>
         /// Reads the Steamworks.NET version, looks for Git while the package is missing, subscribes to every inspected transport's
         /// state changes and to play mode changes, and builds the readout from the state as it stands.
         /// </summary>
@@ -722,25 +742,5 @@ namespace Fishworks.Editing
         /// <param name="steamDefaultBytes">The count Steam uses when the setting is unset.</param>
         /// <returns>The setting, or <paramref name="steamDefaultBytes"/> when it is unset.</returns>
         private static long GetEffectiveBytes(long bytes, long steamDefaultBytes) => bytes is FishworksTransport.UnsetSendSetting ? steamDefaultBytes : bytes;
-
-        /// <summary>
-        /// Writes a byte count in the largest whole unit that reads cleanly.
-        /// </summary>
-        /// <param name="bytes">The count.</param>
-        /// <returns>The count, such as "4 MiB" or "300 KiB".</returns>
-        private static string FormatBytes(long bytes)
-        {
-            if (bytes >= MebibyteBytes && bytes % MebibyteBytes == 0L)
-                return $"{bytes / MebibyteBytes} MiB";
-
-            return bytes >= KibibyteBytes ? $"{bytes / KibibyteBytes} KiB" : $"{bytes} B";
-        }
-
-        /// <summary>
-        /// Writes a timeout in seconds, reading zero as Steam's default.
-        /// </summary>
-        /// <param name="seconds">The timeout, or zero for Steam's default.</param>
-        /// <returns>The timeout, such as "15 s".</returns>
-        private static string FormatSeconds(int seconds) => $"{(seconds == 0 ? SteamDefaultTimeoutSeconds : seconds)} s";
     }
 }
