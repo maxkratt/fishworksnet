@@ -1,5 +1,10 @@
 # Changelog
 
+## Fishworks 0.13.0
+- A Dedicated Server sample: a Steam game server with ticket authentication, reached by a fake IP or its real IP and listed in Steam's server browser with its name, map, player count and limit. A second scene lists those servers from the internet or the local network with their ping, and joins one from its row or by a pasted address.
+- The Shared sample's `SteamBootstrap` gains a Game Server option, which runs a Steam game server in place of the user's Steam. It logs on anonymously, or with the login token in the file the `-gameservertokenfile` launch argument names, and raises `GameServerLoggedOn` once it has a SteamID.
+- `SampleListRow` takes a button without a label, for one that shows an icon.
+
 ## Fishworks 0.12.0
 - A Lobby Browser sample: host a named public Steam lobby, or search for lobbies by distance and join one. Each is listed with its member count and a ping estimated from the Steam ping location its host publishes, the lowest first.
 

@@ -1,7 +1,7 @@
 {
   "name": "com.maxkratt.fishworks",
   "displayName": "Fishworks",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "unity": "2021.3",
   "description": "A Steam Networking Sockets transport for FishNet, built on Steamworks.NET. Requires FishNet 4.5.7 or later and Steamworks.NET.",
   "license": "MIT",
@@ -37,6 +37,11 @@
       "displayName": "Lobby Browser",
       "description": "Search public Steam lobbies by distance, see an estimated ping for each, and join one.",
       "path": "Samples~/LobbyBrowser"
+    },
+    {
+      "displayName": "Dedicated Server",
+      "description": "Run a headless Steam game server by fake IP or real IP, list it in Steam's server browser, and join it from there.",
+      "path": "Samples~/DedicatedServer"
     }
   ],
   "author": {
