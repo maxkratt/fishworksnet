@@ -1,5 +1,8 @@
 # Changelog
 
+## Fishworks 0.12.0
+- A Lobby Browser sample: host a named public Steam lobby, or search for lobbies by distance and join one. Each is listed with its member count and a ping estimated from the Steam ping location its host publishes, the lowest first.
+
 ## Fishworks 0.11.0
 - A Lobbies sample: host a public, friends-only or private Steam lobby, and join it by an invite or "Join game" in Steam, by a friend's lobby, by its ID, or by launching with `+connect_lobby`. The lobby shows its members with Steam names and avatars and the game mode and map the host sets, and its members leave it when the host does.
 - The Shared sample gains `SampleTabs`, a row of toggles drawn as tabs, and `SteamBootstrap.SteamShutdownStarted`, raised as the application exits while Steam can still be called.

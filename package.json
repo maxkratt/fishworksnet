@@ -1,7 +1,7 @@
 {
   "name": "com.maxkratt.fishworks",
   "displayName": "Fishworks",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "unity": "2021.3",
   "description": "A Steam Networking Sockets transport for FishNet, built on Steamworks.NET. Requires FishNet 4.5.7 or later and Steamworks.NET.",
   "license": "MIT",
@@ -32,6 +32,11 @@
       "displayName": "Lobbies",
       "description": "Find the host through a Steam lobby: create one, invite friends or join by lobby ID, and share lobby data.",
       "path": "Samples~/Lobbies"
+    },
+    {
+      "displayName": "Lobby Browser",
+      "description": "Search public Steam lobbies by distance, see an estimated ping for each, and join one.",
+      "path": "Samples~/LobbyBrowser"
     }
   ],
   "author": {
