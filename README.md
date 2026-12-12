@@ -9,3 +9,10 @@ Not usable yet.
 - Unity 2021.3 or later, building for Windows, Linux or macOS.
 - FishNet 4.5.7 or later.
 - Steamworks.NET 2025.164.1 or later.
+
+## Samples
+
+Import them from the package's Samples tab in the Package Manager. Each has its own README.
+
+- Shared: the Steam bootstrap, panel pieces, name tags and player mover every other sample uses. Import it beside them.
+- Quick Start: host or join by SteamID and walk a capsule around.

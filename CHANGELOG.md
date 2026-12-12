@@ -1,5 +1,9 @@
 # Changelog
 
+## Fishworks 0.10.0
+- A Quick Start sample: host or join by SteamID and walk a capsule around, with a player list of Steam names and avatars, ticket authentication, a Kick button for the host and the reason a connection ended.
+- A Shared sample that Quick Start needs: a bootstrap that starts, pumps and shuts down the user's Steam, Steam names and avatars, a player mover, name tags, and the uGUI list and sprites the panel is built from.
+
 ## Fishworks 0.9.1
 - Turning `SimulatedConditionsEnabled` off, or shutting the transport down, returns Steam's simulated condition values to Steam's own defaults. It used to write zeros, which left Steam's jitter ceiling, jitter share and reorder delay off their defaults for the rest of the process.
 

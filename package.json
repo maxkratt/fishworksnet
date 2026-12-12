@@ -1,7 +1,7 @@
 {
   "name": "com.maxkratt.fishworks",
   "displayName": "Fishworks",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "unity": "2021.3",
   "description": "A Steam Networking Sockets transport for FishNet, built on Steamworks.NET. Requires FishNet 4.5.7 or later and Steamworks.NET.",
   "license": "MIT",
@@ -16,6 +16,18 @@
     "transport",
     "networking",
     "multiplayer"
+  ],
+  "samples": [
+    {
+      "displayName": "Shared",
+      "description": "Steam bootstrap, the uGUI pieces and sprites the sample panels are built from, Steam names and avatars, a player mover and name tags. Every other sample needs it.",
+      "path": "Samples~/Shared"
+    },
+    {
+      "displayName": "Quick Start",
+      "description": "Host or join by SteamID and walk a capsule around, with Steam names and ticket authentication.",
+      "path": "Samples~/QuickStart"
+    }
   ],
   "author": {
     "name": "Max Kratt",
