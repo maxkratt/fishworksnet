@@ -16,3 +16,4 @@ Import them from the package's Samples tab in the Package Manager. Each has its 
 
 - Shared: the Steam bootstrap, panel pieces, name tags and player mover every other sample uses. Import it beside them.
 - Quick Start: host or join by SteamID and walk a capsule around.
+- Lobbies: find the host through a Steam lobby, by invite, friend or lobby ID.

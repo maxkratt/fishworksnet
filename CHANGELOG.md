@@ -1,5 +1,9 @@
 # Changelog
 
+## Fishworks 0.11.0
+- A Lobbies sample: host a public, friends-only or private Steam lobby, and join it by an invite or "Join game" in Steam, by a friend's lobby, by its ID, or by launching with `+connect_lobby`. The lobby shows its members with Steam names and avatars and the game mode and map the host sets, and its members leave it when the host does.
+- The Shared sample gains `SampleTabs`, a row of toggles drawn as tabs, and `SteamBootstrap.SteamShutdownStarted`, raised as the application exits while Steam can still be called.
+
 ## Fishworks 0.10.0
 - A Quick Start sample: host or join by SteamID and walk a capsule around, with a player list of Steam names and avatars, ticket authentication, a Kick button for the host and the reason a connection ended.
 - A Shared sample that Quick Start needs: a bootstrap that starts, pumps and shuts down the user's Steam, Steam names and avatars, a player mover, name tags, and the uGUI list and sprites the panel is built from.

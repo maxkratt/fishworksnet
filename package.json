@@ -1,7 +1,7 @@
 {
   "name": "com.maxkratt.fishworks",
   "displayName": "Fishworks",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "unity": "2021.3",
   "description": "A Steam Networking Sockets transport for FishNet, built on Steamworks.NET. Requires FishNet 4.5.7 or later and Steamworks.NET.",
   "license": "MIT",
@@ -27,6 +27,11 @@
       "displayName": "Quick Start",
       "description": "Host or join by SteamID and walk a capsule around, with Steam names and ticket authentication.",
       "path": "Samples~/QuickStart"
+    },
+    {
+      "displayName": "Lobbies",
+      "description": "Find the host through a Steam lobby: create one, invite friends or join by lobby ID, and share lobby data.",
+      "path": "Samples~/Lobbies"
     }
   ],
   "author": {

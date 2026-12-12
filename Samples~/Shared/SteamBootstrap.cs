@@ -20,6 +20,15 @@ namespace Fishworks.Samples
     public class SteamBootstrap : MonoBehaviour
     {
         /// <summary>
+        /// Raised as the application exits, before FishNet stops and Steam shuts down.
+        /// </summary>
+        /// <remarks>It is the last moment to make Steam calls, such as leaving a lobby.</remarks>
+        public event SteamShutdownStartedHandler SteamShutdownStarted;
+        /// <summary>
+        /// Handler for the <see cref="SteamShutdownStarted"/> event.
+        /// </summary>
+        public delegate void SteamShutdownStartedHandler();
+        /// <summary>
         /// True while Steam is up for this scene, initialized here or adopted from an earlier scene.
         /// </summary>
         public bool IsSteamInitialized { get; private set; }
@@ -67,6 +76,8 @@ namespace Fishworks.Samples
         {
             if (!IsSteamInitialized)
                 return;
+
+            SteamShutdownStarted?.Invoke();
 
             foreach (NetworkManager networkManager in NetworkManager.Instances)
             {
