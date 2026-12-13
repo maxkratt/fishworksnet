@@ -1,5 +1,9 @@
 # Changelog
 
+## Fishworks 0.17.0
+- Fishworks works with Steamworks.NET 2025.165.0 as well as 2025.164.1, and the **Add Steamworks.NET** button installs 2025.165.0.
+- With 2025.165.0, once Steam refuses a message it drops the rest of that tick's messages to the same client without trying them. `RefusedUnreliableSendCount` counts those too.
+
 ## Fishworks 0.16.1
 - The README covers setup, addressing, running a server, identity and every setting, compares Fishworks with the other Steam transports for FishNet, and has a guide for moving from FishySteamworks.
 - The README names Steamworks.NET 2025.164.1 as the version to install. It used to say "or later", but 2025.165.0 changed a call Fishworks uses, and Fishworks does not compile with it.

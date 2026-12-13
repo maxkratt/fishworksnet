@@ -80,9 +80,9 @@ namespace Fishworks.Editing
         /// </summary>
         public const string PackageName = "com.rlabrecque.steamworks.net";
         /// <summary>
-        /// The git URL the Package Manager adds Steamworks.NET from, pinned to the version Fishworks is built against.
+        /// The git URL the Package Manager adds Steamworks.NET from, pinned to the newest version Fishworks supports.
         /// </summary>
-        public const string PackageUrl = "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.164.1";
+        public const string PackageUrl = "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.165.0";
         /// <summary>
         /// The Steamworks.NET project page, which also offers a .unitypackage for projects that cannot add git packages.
         /// </summary>

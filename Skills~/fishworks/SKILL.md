@@ -11,8 +11,8 @@ Confirm any API against the package source (`Packages/com.maxkratt.fishworks/`, 
 
 ## Setup
 
-- FishNet 4.5.7 or later, Unity 2021.3 or later, and Steamworks.NET 2025.164.1. Fishworks does not compile with Steamworks.NET 2025.165.0.
-- Add Steamworks.NET as a package: the **Add Steamworks.NET** button on the transport's inspector, or the git URL `https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.164.1`. Fishworks finds it by package name and does not see a copy under `Assets`.
+- FishNet 4.5.7 or later, Unity 2021.3 or later, and Steamworks.NET 2025.164.1 or 2025.165.0.
+- Add Steamworks.NET as a package: the **Add Steamworks.NET** button on the transport's inspector, or the git URL `https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.165.0`. Fishworks finds it by package name and does not see a copy under `Assets`.
 - Without Steamworks.NET, with `DISABLESTEAMWORKS` defined, or on an unsupported build target, the component still loads and a start logs an error.
 - Facepunch.Steamworks cannot share a project with Steamworks.NET: both declare the `Steamworks` namespace.
 - Add **FishNet > Transport > Fishworks** (`FishworksTransport`, namespace `Fishworks`) beside the NetworkManager and assign it to the TransportManager.

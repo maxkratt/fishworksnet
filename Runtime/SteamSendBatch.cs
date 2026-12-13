@@ -68,11 +68,16 @@ namespace Fishworks
         /// </remarks>
         private readonly Dictionary<HSteamNetConnection, int> _sendRoomEstimates = new();
         /// <summary>
+        /// The connections the current flush saw Steam refuse a message on, whose later messages in the same call Steam may not have tried.
+        /// </summary>
+        private readonly HashSet<HSteamNetConnection> _refusedConnections = new();
+        /// <summary>
         /// The messages handed to Steam in one call, grown to the largest tick seen.
         /// </summary>
         private IntPtr[] _messagePointers = new IntPtr[SteamMessages.MaximumMessagesPerReceive];
         /// <summary>
-        /// Steam's result for each message in <see cref="_messagePointers"/>: a message number, or a negated <see cref="EResult"/>.
+        /// Steam's result for each message in <see cref="_messagePointers"/>: a message number, a negated <see cref="EResult"/>, or zero for one
+        /// it did not try.
         /// </summary>
         private long[] _results = new long[SteamMessages.MaximumMessagesPerReceive];
         /// <summary>
@@ -214,15 +219,27 @@ namespace Fishworks
 
             for (int i = 0; i < messageCount; i++)
             {
-                if (_results[i] >= 0)
+                if (_results[i] > 0)
                     continue;
 
                 StagedSend stagedSend = _sends[i];
+
+                // Since Steamworks.NET 2025.165.0, Steam drops the rest of a connection's messages untried once it refuses one of them.
+                if (_results[i] == 0)
+                {
+                    if (!stagedSend.IsReliable && _refusedConnections.Contains(stagedSend.SteamConnection))
+                        Transport.RefusedUnreliableSendCount++;
+
+                    continue;
+                }
+
                 EResult result = (EResult)(-_results[i]);
 
                 // The peer has already closed this link and Steam's report of it is on its way, so the message has no one to reach.
                 if (result is EResult.k_EResultNoConnection)
                     continue;
+
+                _refusedConnections.Add(stagedSend.SteamConnection);
 
                 if (!stagedSend.IsReliable)
                 {
@@ -234,6 +251,7 @@ namespace Fishworks
                 RefusedReliableSends.Add(new(stagedSend.SteamConnection, stagedSend.PayloadBytes, result));
             }
 
+            _refusedConnections.Clear();
             _sends.Clear();
         }
 

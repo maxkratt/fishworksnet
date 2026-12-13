@@ -8,7 +8,7 @@ Coming from FishySteamworks? See [Moving from FishySteamworks](#moving-from-fish
 
 - Unity 2021.3 or later, building for Windows, Linux or macOS.
 - FishNet 4.5.7 or later.
-- Steamworks.NET 2025.164.1. Version 2025.165.0 changed a call Fishworks uses, so Fishworks does not compile with it.
+- Steamworks.NET 2025.164.1 or 2025.165.0.
 - Steam running and logged in, except on a machine that only runs a game server. App ID 480 (Spacewar) works for testing.
 
 ## Install
@@ -21,7 +21,7 @@ Coming from FishySteamworks? See [Moving from FishySteamworks](#moving-from-fish
 3. Add **FishNet > Transport > Fishworks** to your NetworkManager's GameObject and assign it to the TransportManager.
 4. If the project does not have Steamworks.NET, press **Add Steamworks.NET** on the transport's inspector, or add this git URL yourself:
    ```
-   https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.164.1
+   https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.165.0
    ```
 
 Fishworks finds Steamworks.NET by its package name, `com.rlabrecque.steamworks.net`, so it does not see a copy that sits under `Assets`. Without the package, with `DISABLESTEAMWORKS` defined, or on a build target Steamworks.NET does not support, the component still loads, so your scenes keep it, and starting logs an error. The inspector shows which of these is the cause.

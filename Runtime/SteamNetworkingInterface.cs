@@ -239,6 +239,10 @@ namespace Fishworks
         /// <param name="messageCount">How many messages are in the batch.</param>
         /// <param name="messagePointers">The messages.</param>
         /// <param name="results">Steam's result for each one.</param>
+        /// <remarks>
+        /// Steam owns every message from this call on, sent or not. Steamworks.NET 2025.165.0 made that a choice, and the argument it added
+        /// asks for it; before, it was the only behaviour.
+        /// </remarks>
         public abstract void SendMessages(int messageCount, IntPtr[] messagePointers, long[] results);
         /// <summary>
         /// Configures a connection's lanes.
@@ -390,7 +394,12 @@ namespace Fishworks
             /// <inheritdoc/>
             public override int ReceiveMessagesOnConnection(HSteamNetConnection steamConnection, IntPtr[] messagePointers, int maximumMessages) => SteamNetworkingSockets.ReceiveMessagesOnConnection(steamConnection, messagePointers, maximumMessages);
             /// <inheritdoc/>
-            public override void SendMessages(int messageCount, IntPtr[] messagePointers, long[] results) => SteamNetworkingSockets.SendMessages(messageCount, messagePointers, results);
+            public override void SendMessages(int messageCount, IntPtr[] messagePointers, long[] results) =>
+#if FISHWORKS_STEAMWORKS_2025_165_OR_NEWER
+                SteamNetworkingSockets.SendMessages(messageCount, messagePointers, results, bDeleteFailedMessages: true);
+#else
+                SteamNetworkingSockets.SendMessages(messageCount, messagePointers, results);
+#endif
             /// <inheritdoc/>
             public override EResult ConfigureConnectionLanes(HSteamNetConnection steamConnection, int[] lanePriorities, ushort[] laneWeights) => SteamNetworkingSockets.ConfigureConnectionLanes(steamConnection, lanePriorities.Length, lanePriorities, laneWeights);
             /// <inheritdoc/>
@@ -459,7 +468,12 @@ namespace Fishworks
             /// <inheritdoc/>
             public override int ReceiveMessagesOnConnection(HSteamNetConnection steamConnection, IntPtr[] messagePointers, int maximumMessages) => SteamGameServerNetworkingSockets.ReceiveMessagesOnConnection(steamConnection, messagePointers, maximumMessages);
             /// <inheritdoc/>
-            public override void SendMessages(int messageCount, IntPtr[] messagePointers, long[] results) => SteamGameServerNetworkingSockets.SendMessages(messageCount, messagePointers, results);
+            public override void SendMessages(int messageCount, IntPtr[] messagePointers, long[] results) =>
+#if FISHWORKS_STEAMWORKS_2025_165_OR_NEWER
+                SteamGameServerNetworkingSockets.SendMessages(messageCount, messagePointers, results, bDeleteFailedMessages: true);
+#else
+                SteamGameServerNetworkingSockets.SendMessages(messageCount, messagePointers, results);
+#endif
             /// <inheritdoc/>
             public override EResult ConfigureConnectionLanes(HSteamNetConnection steamConnection, int[] lanePriorities, ushort[] laneWeights) => SteamGameServerNetworkingSockets.ConfigureConnectionLanes(steamConnection, lanePriorities.Length, lanePriorities, laneWeights);
             /// <inheritdoc/>

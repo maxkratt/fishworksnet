@@ -120,6 +120,37 @@ namespace Fishworks.Tests
         }
 
         /// <summary>
+        /// Unreliable broadcasts sent past the send buffer are dropped, every one of them is counted as refused, and the link stays up.
+        /// </summary>
+        /// <returns>The coroutine driving the case.</returns>
+        [UnityTest]
+        [Timeout(CaseTimeoutMilliseconds)]
+        public IEnumerator RemoteClient_UnreliableSendsPastTheBuffer_AreCounted()
+        {
+            const int BroadcastCount = 400;
+
+            TestPeer server = Track(new("Server"));
+            TestPeer client = Track(new("Client"));
+            server.Transport.SendBufferSizeBytes = 64 * 1024;
+            StartServer(server);
+
+            yield return Join(server, client);
+
+            // Large enough that no packet holds two.
+            TestBroadcast testBroadcast = new() { Payload = CreatePayload(800) };
+
+            for (int i = 0; i < BroadcastCount; i++)
+                server.NetworkManager.ServerManager.Broadcast(testBroadcast, requireAuthenticated: true, Channel.Unreliable);
+
+            yield return WaitUntil(() => client.ClientReceived.Count > 0 && client.ClientReceived.Count + server.Transport.RefusedUnreliableSendCount >= BroadcastCount, "Some broadcasts neither arrived nor were counted as refused.");
+
+            Assert.That(server.Transport.RefusedUnreliableSendCount, Is.GreaterThan(0u));
+            Assert.That(client.IsJoined, Is.True);
+
+            yield return ExchangeBroadcasts(server, client, payloadBytes: 100);
+        }
+
+        /// <summary>
         /// A client kicked through FishNet reads that it was kicked and why, and the server keeps running.
         /// </summary>
         /// <returns>The coroutine driving the case.</returns>
