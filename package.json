@@ -1,7 +1,7 @@
 {
   "name": "com.maxkratt.fishworks",
   "displayName": "Fishworks",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "unity": "2021.3",
   "description": "A Steam Networking Sockets transport for FishNet, built on Steamworks.NET. Requires FishNet 4.5.7 or later and Steamworks.NET.",
   "license": "MIT",
@@ -52,6 +52,11 @@
       "displayName": "Ban List",
       "description": "Kick, ban or blacklist players by SteamID, and refuse them before FishNet hears of them.",
       "path": "Samples~/BanList"
+    },
+    {
+      "displayName": "Quick Match",
+      "description": "One Find Match button: search Steam lobbies farther and farther out, fill one, and start the match in a game scene.",
+      "path": "Samples~/QuickMatch"
     }
   ],
   "author": {

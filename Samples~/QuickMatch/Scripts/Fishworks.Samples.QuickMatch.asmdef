@@ -1,0 +1,36 @@
+{
+    "name": "Fishworks.Samples.QuickMatch",
+    "rootNamespace": "Fishworks.Samples.QuickMatch",
+    "references": [
+        "FishNet.Runtime",
+        "Fishworks.Runtime",
+        "Fishworks.Samples",
+        "com.rlabrecque.steamworks.net",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor",
+        "LinuxStandalone64",
+        "macOSStandalone",
+        "WindowsStandalone32",
+        "WindowsStandalone64"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "FISHWORKS_STEAMWORKS",
+        "!DISABLESTEAMWORKS",
+        "UNITY_STANDALONE || UNITY_ANDROID || STEAMWORKS_WIN || STEAMWORKS_LIN_OSX"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.rlabrecque.steamworks.net",
+            "expression": "",
+            "define": "FISHWORKS_STEAMWORKS"
+        }
+    ],
+    "noEngineReferences": false
+}

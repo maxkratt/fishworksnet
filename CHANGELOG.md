@@ -1,5 +1,8 @@
 # Changelog
 
+## Fishworks 0.16.0
+- A Quick Match sample: one Find Match button that searches open Steam lobbies farther and farther out, or creates one and waits. Two players who search at the same moment end up in one lobby. Once it is full every member loads the game scene, where the host starts its server and only members of the lobby get in.
+
 ## Fishworks 0.15.0
 - A Ban List sample: the host kicks, bans or blacklists a player by SteamID. A ban lasts until the host stops, and the blacklist is a text file that can be edited by hand. Either is refused through `ConnectingClientFilter` before FishNet hears of the client, and a player who is removed is told why.
 - The Shared sample's `SampleListRow` takes more than one button, set by index.

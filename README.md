@@ -21,3 +21,4 @@ Import them from the package's Samples tab in the Package Manager. Each has its 
 - Dedicated Server: run a headless game server by fake IP or real IP, list it in Steam's server browser, and join it from there.
 - Voice Chat: push to talk over Steam voice, with a speaking icon over the name of whoever talks.
 - Ban List: kick, ban or blacklist players by SteamID, and refuse them before FishNet hears of them.
+- Quick Match: one button that fills a Steam lobby and starts the match in a game scene.

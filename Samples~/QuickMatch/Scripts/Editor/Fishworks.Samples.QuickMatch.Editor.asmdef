@@ -1,0 +1,30 @@
+{
+    "name": "Fishworks.Samples.QuickMatch.Editor",
+    "rootNamespace": "Fishworks.Samples.QuickMatch.Editor",
+    "references": [
+        "Fishworks.Samples",
+        "Fishworks.Samples.QuickMatch",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "FISHWORKS_STEAMWORKS",
+        "!DISABLESTEAMWORKS",
+        "UNITY_STANDALONE || UNITY_ANDROID || STEAMWORKS_WIN || STEAMWORKS_LIN_OSX"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.rlabrecque.steamworks.net",
+            "expression": "",
+            "define": "FISHWORKS_STEAMWORKS"
+        }
+    ],
+    "noEngineReferences": false
+}
