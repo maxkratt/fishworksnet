@@ -1,0 +1,30 @@
+{
+    "name": "Fishworks.Samples.VoiceChat.Editor",
+    "rootNamespace": "Fishworks.Samples.VoiceChat.Editor",
+    "references": [
+        "Fishworks.Samples",
+        "Fishworks.Samples.VoiceChat",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "FISHWORKS_STEAMWORKS",
+        "!DISABLESTEAMWORKS",
+        "UNITY_STANDALONE || UNITY_ANDROID || STEAMWORKS_WIN || STEAMWORKS_LIN_OSX"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.rlabrecque.steamworks.net",
+            "expression": "",
+            "define": "FISHWORKS_STEAMWORKS"
+        }
+    ],
+    "noEngineReferences": false
+}

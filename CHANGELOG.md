@@ -1,5 +1,10 @@
 # Changelog
 
+## Fishworks 0.14.0
+- A Voice Chat sample: hold V to talk over Steam voice. The server relays each chunk unreliably to the other players, whoever talks lights up with a speaking icon over their name, and their microphone is muted in Steam's own voice chat meanwhile.
+- The Shared sample's `PlayerNameTag` takes a speaking icon, shown over the name while `IsSpeaking` is set.
+- `SteamBootstrap.IsSteamAvailable` is public, for a script that must not call Steam after it has shut down.
+
 ## Fishworks 0.13.0
 - A Dedicated Server sample: a Steam game server with ticket authentication, reached by a fake IP or its real IP and listed in Steam's server browser with its name, map, player count and limit. A second scene lists those servers from the internet or the local network with their ping, and joins one from its row or by a pasted address.
 - The Shared sample's `SteamBootstrap` gains a Game Server option, which runs a Steam game server in place of the user's Steam. It logs on anonymously, or with the login token in the file the `-gameservertokenfile` launch argument names, and raises `GameServerLoggedOn` once it has a SteamID.

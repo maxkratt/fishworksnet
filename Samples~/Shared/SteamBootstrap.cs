@@ -127,6 +127,24 @@ namespace Fishworks.Samples
         private Callback<SteamServerConnectFailure_t> _gameServerConnectFailureCallback;
 
         /// <summary>
+        /// Checks whether the user's Steam can be called.
+        /// </summary>
+        /// <returns><see langword="true"/> when Steam is initialized and not shut down.</returns>
+        public static bool IsSteamAvailable()
+        {
+            try
+            {
+                InteropHelp.TestIfAvailableClient();
+
+                return true;
+            }
+            catch (InvalidOperationException)
+            {
+                return false;
+            }
+        }
+
+        /// <summary>
         /// Initializes the user's Steam or a game server, or adopts the one an earlier scene initialized, and starts relay discovery.
         /// </summary>
         private void Awake()
@@ -310,24 +328,6 @@ namespace Fishworks.Samples
             Debug.LogError($"[{nameof(SteamBootstrap)}] found no login token in the file [{tokenFilePath}] that [{GameServerTokenFileArgument}] names, so the game server was not started.");
 
             return false;
-        }
-
-        /// <summary>
-        /// Checks whether the user's Steam can be called.
-        /// </summary>
-        /// <returns><see langword="true"/> when Steam is initialized and not shut down.</returns>
-        private static bool IsSteamAvailable()
-        {
-            try
-            {
-                InteropHelp.TestIfAvailableClient();
-
-                return true;
-            }
-            catch (InvalidOperationException)
-            {
-                return false;
-            }
         }
 
         /// <summary>

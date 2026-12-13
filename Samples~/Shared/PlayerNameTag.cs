@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace Fishworks.Samples
 {
     /// <summary>
-    /// Shows the Steam name of the player who owns this object above it.
+    /// Shows the Steam name of the player who owns this object above it, with an icon over the name while <see cref="IsSpeaking"/> is set.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -21,11 +21,37 @@ namespace Fishworks.Samples
     public class PlayerNameTag : NetworkBehaviour
     {
         /// <summary>
+        /// True to show the speaking icon over the name. The Voice Chat sample sets it.
+        /// </summary>
+        public bool IsSpeaking
+        {
+            get => _isSpeaking;
+            set
+            {
+                _isSpeaking = value;
+
+                if (_speakingImage != null)
+                    _speakingImage.enabled = value;
+            }
+        }
+        /// <summary>
         /// How far above the object's origin the name is shown, in metres.
         /// </summary>
         [SerializeField]
         [Tooltip("How far above the object's origin the name is shown, in metres.")]
         private float _height = 1.4f;
+        /// <summary>
+        /// The icon shown over the name while the player speaks, or <see langword="null"/> for a player without voice.
+        /// </summary>
+        [SerializeField]
+        [Tooltip("The icon shown over the name while the player speaks. Leave it empty for a player without voice.")]
+        private Sprite _speakingIcon;
+        /// <summary>
+        /// The size the speaking icon is shown at, in pixels.
+        /// </summary>
+        [SerializeField]
+        [Tooltip("The size the speaking icon is shown at, in pixels.")]
+        private float _speakingIconSize = 28f;
         /// <summary>
         /// The SteamIDs the transport shares, or <see langword="null"/> while this client has not started the object.
         /// </summary>
@@ -43,9 +69,21 @@ namespace Fishworks.Samples
         /// </summary>
         private Text _nameLabel;
         /// <summary>
+        /// The speaking icon, or <see langword="null"/> when there is no icon or no tag.
+        /// </summary>
+        private Image _speakingImage;
+        /// <summary>
+        /// Whether the player is speaking.
+        /// </summary>
+        private bool _isSpeaking;
+        /// <summary>
         /// The size of the tag, in pixels.
         /// </summary>
         private static readonly Vector2 NameSize = new(240f, 24f);
+        /// <summary>
+        /// The gap between the name and the speaking icon, in pixels.
+        /// </summary>
+        private const float SpeakingIconGap = 2f;
         /// <summary>
         /// The canvas's sort order, below the sample panels, which sit on 0.
         /// </summary>
@@ -154,7 +192,7 @@ namespace Fishworks.Samples
         }
 
         /// <summary>
-        /// Makes the tag's canvas and text.
+        /// Makes the tag's canvas and text, and its speaking icon when it has one.
         /// </summary>
         private void MakeTag()
         {
@@ -172,6 +210,21 @@ namespace Fishworks.Samples
             _nameLabel.horizontalOverflow = HorizontalWrapMode.Overflow;
             _nameLabel.color = Color.white;
             _nameLabel.raycastTarget = false;
+
+            if (_speakingIcon == null)
+                return;
+
+            _speakingImage = new GameObject("Speaking", typeof(Image)).GetComponent<Image>();
+            _speakingImage.rectTransform.SetParent(_nameLabel.rectTransform, worldPositionStays: false);
+            _speakingImage.rectTransform.anchorMin = new(0.5f, 1f);
+            _speakingImage.rectTransform.anchorMax = new(0.5f, 1f);
+            _speakingImage.rectTransform.pivot = new(0.5f, 0f);
+            _speakingImage.rectTransform.anchoredPosition = new(0f, SpeakingIconGap);
+            _speakingImage.rectTransform.sizeDelta = new(_speakingIconSize, _speakingIconSize);
+            _speakingImage.sprite = _speakingIcon;
+            _speakingImage.preserveAspect = true;
+            _speakingImage.raycastTarget = false;
+            _speakingImage.enabled = _isSpeaking;
         }
 
         /// <summary>

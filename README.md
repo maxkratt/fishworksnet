@@ -19,3 +19,4 @@ Import them from the package's Samples tab in the Package Manager. Each has its 
 - Lobbies: find the host through a Steam lobby, by invite, friend or lobby ID.
 - Lobby Browser: search public lobbies by distance, with an estimated ping for each.
 - Dedicated Server: run a headless game server by fake IP or real IP, list it in Steam's server browser, and join it from there.
+- Voice Chat: push to talk over Steam voice, with a speaking icon over the name of whoever talks.
