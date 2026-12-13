@@ -3,7 +3,7 @@ using UnityEditor;
 namespace Fishworks.Samples.Editor
 {
     /// <summary>
-    /// Inspector for <see cref="SampleListRow"/>: the avatar, the texts and the button.
+    /// Inspector for <see cref="SampleListRow"/>: the avatar, the texts and the buttons.
     /// </summary>
     [CustomEditor(typeof(SampleListRow))]
     public class SampleListRowEditor : UnityEditor.Editor
@@ -22,6 +22,8 @@ namespace Fishworks.Samples.Editor
             EditorGUILayout.PropertyField(serializedObject.FindProperty("_badge"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("_button"));
             EditorGUILayout.PropertyField(serializedObject.FindProperty("_buttonLabel"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("_moreButtons"));
+            EditorGUILayout.PropertyField(serializedObject.FindProperty("_moreButtonLabels"));
             serializedObject.ApplyModifiedProperties();
         }
     }

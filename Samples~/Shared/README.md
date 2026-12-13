@@ -11,7 +11,7 @@ Pieces every other Fishworks sample uses. Import it beside any of them.
   - `SampleCanvas` sits on each panel's canvas and gives the scene's EventSystem the Input System's UI module when that package is installed, otherwise the legacy Standalone module. The scenes ship their EventSystem without one, since the legacy module throws in a project set to the Input System only.
   - `SampleTabs` turns a row of toggles in a toggle group into tabs, and recolours the picked tab's label.
   - `SampleList` is the framed list with a header line. It copies a hidden template row for each entry and grows up to a set number of rows, then scrolls.
-  - `SampleListRow` fills one row: an avatar, its labels, a badge such as YOU or HOST, and a button such as Kick or Join.
+  - `SampleListRow` fills one row: an avatar, its labels, a badge such as YOU or HOST, and buttons such as Kick or Join.
 - `Sprites/` holds the nine-sliced sprites the panels are drawn with. Each button has its own hover and pressed sprite, swapped by the Selectable's Sprite Swap transition.
 - `Materials/` holds the ground and player materials, made for URP.
 

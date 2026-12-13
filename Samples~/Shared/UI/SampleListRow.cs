@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace Fishworks.Samples
 {
     /// <summary>
-    /// One row of a <see cref="SampleList"/>: an avatar, one or more labels, a badge and a button.
+    /// One row of a <see cref="SampleList"/>: an avatar, one or more labels, a badge and one or more buttons.
     /// </summary>
     public class SampleListRow : MonoBehaviour
     {
@@ -40,6 +40,18 @@ namespace Fishworks.Samples
         [SerializeField]
         [Tooltip("The button's label. Leave empty for a button that shows an icon.")]
         private Text _buttonLabel;
+        /// <summary>
+        /// The buttons after <see cref="_button"/>, such as Ban beside Kick, each hidden while it has nothing to do.
+        /// </summary>
+        [SerializeField]
+        [Tooltip("Buttons after the first, such as Ban beside Kick, each hidden while it has nothing to do.")]
+        private Button[] _moreButtons = Array.Empty<Button>();
+        /// <summary>
+        /// The label of each of <see cref="_moreButtons"/>, in the same order.
+        /// </summary>
+        [SerializeField]
+        [Tooltip("The label of each of the more buttons, in the same order.")]
+        private Text[] _moreButtonLabels = Array.Empty<Text>();
         /// <summary>
         /// The colour of the avatar's square until Steam sends the picture.
         /// </summary>
@@ -75,20 +87,43 @@ namespace Fishworks.Samples
         }
 
         /// <summary>
-        /// Shows or hides the button.
+        /// Shows or hides the row's first button.
         /// </summary>
         /// <param name="text">The button's label, or <see langword="null"/> for a button that shows an icon.</param>
         /// <param name="clicked">What a click does, replacing what it did before, or <see langword="null"/> to hide the button.</param>
-        public void SetButton(string text, UnityAction clicked)
-        {
-            _button.onClick.RemoveAllListeners();
-            _button.gameObject.SetActive(clicked is not null);
+        public void SetButton(string text, UnityAction clicked) => SetButton(_button, _buttonLabel, text, clicked);
 
-            if (_buttonLabel != null)
-                _buttonLabel.text = text;
+        /// <summary>
+        /// Shows or hides one of the row's buttons.
+        /// </summary>
+        /// <param name="index">The button's index, the first being 0.</param>
+        /// <param name="text">The button's label.</param>
+        /// <param name="clicked">What a click does, replacing what it did before, or <see langword="null"/> to hide the button.</param>
+        public void SetButton(int index, string text, UnityAction clicked)
+        {
+            if (index == 0)
+                SetButton(text, clicked);
+            else
+                SetButton(_moreButtons[index - 1], _moreButtonLabels[index - 1], text, clicked);
+        }
+
+        /// <summary>
+        /// Shows or hides a button.
+        /// </summary>
+        /// <param name="button">The button.</param>
+        /// <param name="label">The button's label, or <see langword="null"/> when the button shows an icon.</param>
+        /// <param name="text">The label's text.</param>
+        /// <param name="clicked">What a click does, replacing what it did before, or <see langword="null"/> to hide the button.</param>
+        private static void SetButton(Button button, Text label, string text, UnityAction clicked)
+        {
+            button.onClick.RemoveAllListeners();
+            button.gameObject.SetActive(clicked is not null);
+
+            if (label != null)
+                label.text = text;
 
             if (clicked is not null)
-                _button.onClick.AddListener(clicked);
+                button.onClick.AddListener(clicked);
         }
     }
 }

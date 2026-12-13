@@ -1,5 +1,9 @@
 # Changelog
 
+## Fishworks 0.15.0
+- A Ban List sample: the host kicks, bans or blacklists a player by SteamID. A ban lasts until the host stops, and the blacklist is a text file that can be edited by hand. Either is refused through `ConnectingClientFilter` before FishNet hears of the client, and a player who is removed is told why.
+- The Shared sample's `SampleListRow` takes more than one button, set by index.
+
 ## Fishworks 0.14.0
 - A Voice Chat sample: hold V to talk over Steam voice. The server relays each chunk unreliably to the other players, whoever talks lights up with a speaking icon over their name, and their microphone is muted in Steam's own voice chat meanwhile.
 - The Shared sample's `PlayerNameTag` takes a speaking icon, shown over the name while `IsSpeaking` is set.
