@@ -51,6 +51,7 @@ namespace Fishworks
     /// </remarks>
     [DisallowMultipleComponent]
     [AddComponentMenu("FishNet/Authenticator/Fishworks Steam Ticket Authenticator")]
+    [HelpURL("https://github.com/maxkratt/fishworks#steam-ticket-authentication")]
     public class SteamTicketAuthenticator : Authenticator
     {
         /// <inheritdoc/>
@@ -771,6 +772,7 @@ namespace Fishworks
     /// </summary>
     [DisallowMultipleComponent]
     [AddComponentMenu("FishNet/Authenticator/Fishworks Steam Ticket Authenticator")]
+    [HelpURL("https://github.com/maxkratt/fishworks#steam-ticket-authentication")]
     public class SteamTicketAuthenticator : Authenticator
     {
         /// <inheritdoc/>

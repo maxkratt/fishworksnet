@@ -1,5 +1,11 @@
 # Changelog
 
+## Fishworks 0.16.1
+- The README covers setup, addressing, running a server, identity and every setting, compares Fishworks with the other Steam transports for FishNet, and has a guide for moving from FishySteamworks.
+- The README names Steamworks.NET 2025.164.1 as the version to install. It used to say "or later", but 2025.165.0 changed a call Fishworks uses, and Fishworks does not compile with it.
+- A skill for AI coding agents in `Skills~/fishworks`.
+- The help buttons of `FishworksTransport` and `SteamTicketAuthenticator` in the inspector open their sections of the README.
+
 ## Fishworks 0.16.0
 - A Quick Match sample: one Find Match button that searches open Steam lobbies farther and farther out, or creates one and waits. Two players who search at the same moment end up in one lobby. Once it is full every member loads the game scene, where the host starts its server and only members of the lobby get in.
 
@@ -15,7 +21,7 @@
 ## Fishworks 0.13.0
 - A Dedicated Server sample: a Steam game server with ticket authentication, reached by a fake IP or its real IP and listed in Steam's server browser with its name, map, player count and limit. A second scene lists those servers from the internet or the local network with their ping, and joins one from its row or by a pasted address.
 - The Shared sample's `SteamBootstrap` gains a Game Server option, which runs a Steam game server in place of the user's Steam. It logs on anonymously, or with the login token in the file the `-gameservertokenfile` launch argument names, and raises `GameServerLoggedOn` once it has a SteamID.
-- `SampleListRow` takes a button without a label, for one that shows an icon.
+- The Shared sample's `SampleListRow` takes a button without a label, for one that shows an icon.
 
 ## Fishworks 0.12.0
 - A Lobby Browser sample: host a named public Steam lobby, or search for lobbies by distance and join one. Each is listed with its member count and a ping estimated from the Steam ping location its host publishes, the lowest first.
@@ -59,7 +65,7 @@
 - Unreliable sends take Steam's per-message framing out of the send room estimate, as reliable sends do.
 
 ## Fishworks 0.5.1
-- Steady traffic allocates no managed memory in the transport: a link's send buffer is read from Steam only when a reliable packet no longer fits what was left at the last reading. Captured over 2,000 frames of 8 reliable and 8 unreliable messages each way per tick, on Mono and IL2CPP builds.
+- Steady traffic allocates no managed memory in the transport: a link's send buffer is read from Steam only when a reliable packet no longer fits what was left at the last reading. This holds on both Mono and IL2CPP.
 
 ## Fishworks 0.5.0
 - `SendRateMinimumBytesPerSecond`, `SendRateMaximumBytesPerSecond` and `SendBufferSizeBytes` set Steam's send rate floor and ceiling and its send buffer on each link, by default 256 KiB a second, 4 MiB a second and 2 MiB. A Steam ID link sends at the floor rather than climbing towards the ceiling, so raise it where Steam ID links carry scene loads or other large reliable data.
@@ -87,6 +93,8 @@
 - The server receives from every client with one poll group call per tick, and each side sends everything staged in a tick with one `SendMessages` call.
 - Messages carry no channel header: the FishNet channel is read from Steam's reliable flag.
 - Reliable and unreliable messages travel on separate Steam lanes, weighted 3 to 1 toward unreliable.
+- Reliable messages that would overfill Steam's send buffer wait in the transport until it has room.
+- `GameServerEnabled` runs the server on Steam's game server interface instead of the logged-in user's. The client always uses the user's.
 - `TryGetLinkStatus` (server, per client) and `TryGetServerLinkStatus` (client) report ping, connection quality, send and receive rates and pending bytes for a link.
 
 ## Fishworks 0.1.0

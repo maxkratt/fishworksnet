@@ -1,9 +1,9 @@
 {
   "name": "com.maxkratt.fishworks",
   "displayName": "Fishworks",
-  "version": "0.16.0",
+  "version": "0.16.1",
   "unity": "2021.3",
-  "description": "A Steam Networking Sockets transport for FishNet, built on Steamworks.NET. Requires FishNet 4.5.7 or later and Steamworks.NET.",
+  "description": "A Steam Networking Sockets transport for FishNet, built on Steamworks.NET. Requires FishNet 4.5.7 or later and Steamworks.NET 2025.164.1.",
   "license": "MIT",
   "documentationUrl": "https://github.com/maxkratt/fishworks#readme",
   "changelogUrl": "https://github.com/maxkratt/fishworks/blob/master/CHANGELOG.md",
