@@ -5,6 +5,7 @@
 using System;
 using System.Diagnostics;
 using UnityEditor;
+using UnityEditor.Compilation;
 
 namespace Fishworks.Editing
 {
@@ -84,7 +85,7 @@ namespace Fishworks.Editing
         /// </summary>
         public const string PackageUrl = "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.165.0";
         /// <summary>
-        /// The Steamworks.NET project page, which also offers a .unitypackage for projects that cannot add git packages.
+        /// The Steamworks.NET project page, which holds the package's folder for projects that cannot add git packages.
         /// </summary>
         public const string RepositoryUrl = "https://github.com/rlabrecque/Steamworks.NET";
         /// <summary>
@@ -130,6 +131,27 @@ namespace Fishworks.Editing
             }
 
             version = string.Empty;
+
+            return false;
+        }
+
+        /// <summary>
+        /// Looks for a copy of Steamworks.NET that was put under <c>Assets</c> instead of added as a package.
+        /// </summary>
+        /// <param name="assemblyDefinitionPath">The project path of the copy's assembly definition, or an empty string when there is no copy.</param>
+        /// <returns><see langword="true"/> when a copy was found.</returns>
+        /// <remarks>
+        /// Unity sets version defines for packages only, so such a copy leaves <see cref="IsInstalled"/> false, and it has to go before the
+        /// package is added because the two declare the same assembly.
+        /// </remarks>
+        public static bool TryGetAssetsCopy(out string assemblyDefinitionPath)
+        {
+            assemblyDefinitionPath = CompilationPipeline.GetAssemblyDefinitionFilePathFromAssemblyName(PackageName) ?? string.Empty;
+
+            if (assemblyDefinitionPath.StartsWith("Assets/", StringComparison.Ordinal))
+                return true;
+
+            assemblyDefinitionPath = string.Empty;
 
             return false;
         }

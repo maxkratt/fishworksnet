@@ -58,6 +58,11 @@ namespace Fishworks.Editing
         /// </summary>
         private string _fakeAddress = string.Empty;
         /// <summary>
+        /// The assembly definition of a Steamworks.NET copy under <c>Assets</c>, or an empty string when there is none or the package is
+        /// installed.
+        /// </summary>
+        private string _assetsCopyPath = string.Empty;
+        /// <summary>
         /// True while the inspected transport runs a Fake IP server, which is when the fake address row is drawn.
         /// </summary>
         private bool _isFakeIpServerRunning;
@@ -199,8 +204,8 @@ namespace Fishworks.Editing
         internal static string FormatSeconds(int seconds) => $"{(seconds == 0 ? SteamDefaultTimeoutSeconds : seconds)} s";
 
         /// <summary>
-        /// Reads the Steamworks.NET version, looks for Git while the package is missing, subscribes to every inspected transport's
-        /// state changes and to play mode changes, and builds the readout from the state as it stands.
+        /// Reads the Steamworks.NET version, looks for Git and for a copy under <c>Assets</c> while the package is missing, subscribes to
+        /// every inspected transport's state changes and to play mode changes, and builds the readout from the state as it stands.
         /// </summary>
         private void OnEnable()
         {
@@ -212,6 +217,7 @@ namespace Fishworks.Editing
             else
             {
                 _isGitFound = SteamworksDetector.IsGitFound();
+                SteamworksDetector.TryGetAssetsCopy(out _assetsCopyPath);
             }
 
             foreach (Object targetObject in targets)
@@ -433,10 +439,14 @@ namespace Fishworks.Editing
             {
                 DrawCheck(isPassed: true, _versionText.Length > 0 ? $"{_versionText} installed" : "Steamworks.NET installed");
             }
+            else if (_assetsCopyPath.Length > 0)
+            {
+                DrawCheck(isPassed: false, $"Steamworks.NET is under Assets, where Fishworks cannot see it: delete that copy ({_assetsCopyPath}), then add the package here");
+            }
             else
             {
                 DrawCheck(isPassed: false, "Steamworks.NET is not installed: add it below");
-                DrawCheck(_isGitFound, _isGitFound ? "Git on the editor's path, for adding the package" : "Git is not on the editor's path: install it and restart Unity, or import Steamworks.NET's .unitypackage");
+                DrawCheck(_isGitFound, _isGitFound ? "Git on the editor's path, for adding the package" : "Git is not on the editor's path: install it and restart Unity, or copy the com.rlabrecque.steamworks.net folder from Steamworks.NET's repository into Packages");
             }
 
             if (SteamworksDetector.IsDisabledByDefine)
@@ -459,7 +469,8 @@ namespace Fishworks.Editing
             if (_installResultText.Length > 0)
                 EditorGUILayout.HelpBox(_installResultText, _isInstallFailed ? MessageType.Error : MessageType.Info);
 
-            if (SteamworksDetector.IsInstalled)
+            // Adding the package beside a copy under Assets would leave two assemblies of one name, so the copy has to go first.
+            if (SteamworksDetector.IsInstalled || _assetsCopyPath.Length > 0)
                 return;
 
             // The key outlives this inspector, so a request made before it was reselected still hides the button until the recompile.

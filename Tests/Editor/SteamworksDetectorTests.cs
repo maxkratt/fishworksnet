@@ -30,6 +30,19 @@ namespace Fishworks.Tests
         }
 
         /// <summary>
+        /// The installed package is not taken for a copy under Assets.
+        /// </summary>
+        [Test]
+        public void TryGetAssetsCopy_IgnoresThePackage()
+        {
+            if (!SteamworksDetector.IsInstalled)
+                Assert.Ignore("Steamworks.NET is not installed as a package.");
+
+            Assert.That(SteamworksDetector.TryGetAssetsCopy(out string assemblyDefinitionPath), Is.False);
+            Assert.That(assemblyDefinitionPath, Is.Empty);
+        }
+
+        /// <summary>
         /// The URL the inspector installs from names the package it looks for and pins a version.
         /// </summary>
         [Test]

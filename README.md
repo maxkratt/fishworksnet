@@ -24,7 +24,7 @@ Coming from FishySteamworks? See [Moving from FishySteamworks](#moving-from-fish
    https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.165.0
    ```
 
-Fishworks finds Steamworks.NET by its package name, `com.rlabrecque.steamworks.net`, so it does not see a copy that sits under `Assets`. Without the package, with `DISABLESTEAMWORKS` defined, or on a build target Steamworks.NET does not support, the component still loads, so your scenes keep it, and starting logs an error. The inspector shows which of these is the cause.
+Fishworks finds Steamworks.NET by its package name, `com.rlabrecque.steamworks.net`, so it does not see a copy that sits under `Assets`. To install it without Git, copy the folder of that name from [its repository](https://github.com/rlabrecque/Steamworks.NET) into your project's `Packages` folder. Without the package, with `DISABLESTEAMWORKS` defined, or on a build target Steamworks.NET does not support, the component still loads, so your scenes keep it, and starting logs an error. The inspector shows which of these is the cause.
 
 Facepunch.Steamworks cannot share a project with Steamworks.NET, since both declare the `Steamworks` namespace.
 

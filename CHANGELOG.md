@@ -1,5 +1,9 @@
 # Changelog
 
+## Fishworks 0.17.1
+- The `FishworksTransport` inspector recognizes a copy of Steamworks.NET under `Assets`, which Fishworks cannot see, and says to delete it first. It used to call Steamworks.NET missing and offer to add the package beside that copy, which leaves two assemblies of the same name.
+- Without Git, the inspector says to copy Steamworks.NET's `com.rlabrecque.steamworks.net` folder into `Packages`. It used to suggest the `.unitypackage`, which Fishworks does not see.
+
 ## Fishworks 0.17.0
 - Fishworks works with Steamworks.NET 2025.165.0 as well as 2025.164.1, and the **Add Steamworks.NET** button installs 2025.165.0.
 - With 2025.165.0, once Steam refuses a message it drops the rest of that tick's messages to the same client without trying them. `RefusedUnreliableSendCount` counts those too.
