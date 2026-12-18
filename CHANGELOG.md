@@ -1,5 +1,8 @@
 # Changelog
 
+## Fishworks 0.18.0
+- Fake IP links always go over Valve's relay. Steam was free to connect them directly, and then sent each side the other's real IP addresses, so a Fake IP server's address was not hidden as the README says. Ping on those links now includes the relay.
+
 ## Fishworks 0.17.2
 - Fishworks compiles with FishNet 4.5.7 to 4.6.4. It called `ServerManager.IsAnyServerStarted`, which FishNet has only had since 4.6.5.
 

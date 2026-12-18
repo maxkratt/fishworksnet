@@ -106,7 +106,7 @@ namespace Fishworks
         /// <remarks>
         /// Turns Steam's ICE off on the listen socket and on the client's link, so Steam shares no address and never tries a direct route.
         /// Off leaves the choice to Steam, which follows each player's own Steam setting and can then connect two players directly for
-        /// a lower ping. The other addressings are unaffected. Applied to links opened after it is set; read
+        /// a lower ping. A fake IP link always rides the relay, and an IP Address link never does. Applied to links opened after it is set; read
         /// <see cref="SteamLinkStatus.IsRelayed"/> to see what a link did.
         /// </remarks>
         public bool RelayOnlyEnabled

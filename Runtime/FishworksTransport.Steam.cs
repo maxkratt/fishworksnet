@@ -345,7 +345,8 @@ namespace Fishworks
         /// <remarks>
         /// A listen socket passes its options on to every connection it accepts. Unauthenticated IP connections and symmetric connects
         /// are turned off explicitly, so a global setting elsewhere in the game cannot let an unidentified peer in. Steam's ICE is turned
-        /// off for Steam ID links while <see cref="RelayOnlyEnabled"/> is on; an address is dialled as given, and a fake IP always rides the relay.
+        /// off for Steam ID links while <see cref="RelayOnlyEnabled"/> is on, and always for fake IP links, which would otherwise hand each side
+        /// the other's real address. An IP address is dialled as given.
         /// </remarks>
         internal SteamNetworkingConfigValue_t[] CreateOptions()
         {
@@ -361,7 +362,7 @@ namespace Fishworks
             if (_idleTimeoutSeconds > 0)
                 options.Add(CreateInt32Option(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_TimeoutConnected, _idleTimeoutSeconds * 1000));
 
-            if (_relayOnlyEnabled && _addressing is FishworksAddressing.SteamId)
+            if (_addressing is FishworksAddressing.FakeIp || (_relayOnlyEnabled && _addressing is FishworksAddressing.SteamId))
                 options.Add(CreateInt32Option(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable, Constants.k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_Disable));
 
             if (_sendRateMinimumBytesPerSecond is not UnsetSendSetting)

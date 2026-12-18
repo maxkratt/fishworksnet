@@ -75,7 +75,7 @@ FishNet's `SetClientAddress` sets `RemoteSteamId` by Steam ID, and `RemoteAddres
 
 A client started while this peer's server runs always joins that server, in process, with no Steam link. `IsLocalTransport` is true only for it, and stopping the server stops it.
 
-**Relay Only**, on by default, carries Steam ID links over Valve's relay only, so no player learns another's IP address. Turn it off to let Steam connect players directly for a lower ping; whether it does also follows each player's own Steam setting. `SteamLinkStatus.IsRelayed` tells which route a link took.
+**Relay Only**, on by default, carries Steam ID links over Valve's relay only, so no player learns another's IP address. Turn it off to let Steam connect players directly for a lower ping; whether it does also follows each player's own Steam setting. Fake IP links always use the relay, whatever this is set to. `SteamLinkStatus.IsRelayed` tells which route a link took.
 
 A Fake IP server's address arrives from Steam after the server starts, sometimes seconds later. Read it from `FakeAddress`, or listen for `FakeAddressChanged`, and advertise it through a lobby or the server browser. It clears when the server stops.
 
