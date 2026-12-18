@@ -532,7 +532,7 @@ namespace Fishworks
         /// <param name="serverConnectionStateArgs">The state change.</param>
         private void OnServerConnectionState(ServerConnectionStateArgs serverConnectionStateArgs)
         {
-            if (serverConnectionStateArgs.ConnectionState != LocalConnectionState.Stopped || NetworkManager.ServerManager.IsAnyServerStarted())
+            if (serverConnectionStateArgs.ConnectionState != LocalConnectionState.Stopped || NetworkManager.ServerManager.Started)
                 return;
 
             EndAllSessions();

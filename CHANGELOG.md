@@ -1,5 +1,8 @@
 # Changelog
 
+## Fishworks 0.17.2
+- Fishworks compiles with FishNet 4.5.7 to 4.6.4. It called `ServerManager.IsAnyServerStarted`, which FishNet has only had since 4.6.5.
+
 ## Fishworks 0.17.1
 - The `FishworksTransport` inspector recognizes a copy of Steamworks.NET under `Assets`, which Fishworks cannot see, and says to delete it first. It used to call Steamworks.NET missing and offer to add the package beside that copy, which leaves two assemblies of the same name.
 - Without Git, the inspector says to copy Steamworks.NET's `com.rlabrecque.steamworks.net` folder into `Packages`. It used to suggest the `.unitypackage`, which Fishworks does not see.

@@ -123,7 +123,7 @@ namespace Fishworks.Tests
             if (NetworkManager.ClientManager.Started)
                 NetworkManager.ClientManager.StopConnection();
 
-            if (NetworkManager.ServerManager.IsAnyServerStarted())
+            if (NetworkManager.ServerManager.Started)
                 NetworkManager.ServerManager.StopConnection(sendDisconnectMessage: true);
         }
 
