@@ -34,7 +34,7 @@ The server follows its transport's **Addressing**, set on the NetworkManager in 
 | Ports | None need opening, for playing or for the internet list. | The game port and the query port must be open, and forwarded to the machine behind a router. |
 | Ping | Through the relay. | Direct. |
 
-For IP Address, keep the transport's **Port** the same as the bootstrap's **Game Server Port** (27015 by default): Steam lists the game port, and browsers dial it. The server warns when they differ. Steam ID addressing does not work here: an anonymous game server gets a new SteamID each run, so `DedicatedServerListing` logs an error and lists nothing.
+For IP Address, keep the transport's **Port** the same as the bootstrap's **Port** (27015 by default): Steam lists the game port, and browsers dial it. The server warns when they differ. Steam ID addressing does not work here: an anonymous game server gets a new SteamID each run, so `DedicatedServerListing` logs an error and lists nothing.
 
 A machine often cannot reach its own public IP. To try IP Address on one machine, use **Refresh LAN**, which lists the server's local address, or paste `127.0.0.1:27015`.
 
@@ -50,7 +50,7 @@ The token is a secret. The bootstrap has no inspector field for it, because a sc
 
 ## Version
 
-Steam lists only servers whose version has four parts, such as `1.0.0.0`, and reports nothing about the others. Unity's own version is often `1.0`, so the bootstrap has a **Game Server Version** of its own.
+Steam lists only servers whose version has four parts, such as `1.0.0.0`, and reports nothing about the others. Unity's own version is often `1.0`, so the bootstrap has a **Version** of its own.
 
 ## What to look at
 

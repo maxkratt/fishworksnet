@@ -1,4 +1,5 @@
 using UnityEditor;
+using UnityEngine;
 
 namespace Fishworks.Samples.Editor
 {
@@ -23,11 +24,11 @@ namespace Fishworks.Samples.Editor
             {
                 if (gameServerEnabledSerializedProperty.boolValue)
                 {
-                    EditorGUILayout.PropertyField(serializedObject.FindProperty("_gameServerPort"));
-                    EditorGUILayout.PropertyField(serializedObject.FindProperty("_gameServerQueryPort"));
-                    EditorGUILayout.PropertyField(serializedObject.FindProperty("_gameServerModDirectory"));
-                    EditorGUILayout.PropertyField(serializedObject.FindProperty("_gameServerDescription"));
-                    EditorGUILayout.PropertyField(serializedObject.FindProperty("_gameServerVersion"));
+                    DrawGameServerProperty("_gameServerPort", "Port");
+                    DrawGameServerProperty("_gameServerQueryPort", "Query Port");
+                    DrawGameServerProperty("_gameServerModDirectory", "Mod Directory");
+                    DrawGameServerProperty("_gameServerDescription", "Description");
+                    DrawGameServerProperty("_gameServerVersion", "Version");
                 }
                 else
                 {
@@ -44,6 +45,18 @@ namespace Fishworks.Samples.Editor
 
             EditorGUILayout.LabelField("Steam Initialized", steamBootstrap.IsSteamInitialized ? "Yes" : "No");
             EditorGUILayout.LabelField("SteamID", steamBootstrap.OwnSteamId.ToString());
+        }
+
+        /// <summary>
+        /// Draws a game server setting under a label without the "Game Server" prefix, which the toggle above it already says.
+        /// </summary>
+        /// <param name="propertyName">The serialized property to draw.</param>
+        /// <param name="label">The label to draw it under.</param>
+        private void DrawGameServerProperty(string propertyName, string label)
+        {
+            SerializedProperty serializedProperty = serializedObject.FindProperty(propertyName);
+
+            EditorGUILayout.PropertyField(serializedProperty, new GUIContent(label, serializedProperty.tooltip));
         }
     }
 }

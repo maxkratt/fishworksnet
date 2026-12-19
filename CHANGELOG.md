@@ -1,5 +1,9 @@
 # Changelog
 
+## Fishworks 0.18.1
+- The transport inspector shows its send rate and send buffer warnings while **Advanced** is collapsed too.
+- The Shared sample's `SteamBootstrap` inspector drops "Game Server" from the labels under its toggle, where the longest did not fit.
+
 ## Fishworks 0.18.0
 - Fake IP links always go over Valve's relay. Steam was free to connect them directly, and then sent each side the other's real IP addresses, so a Fake IP server's address was not hidden as the README says. Ping on those links now includes the relay.
 

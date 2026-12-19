@@ -653,19 +653,20 @@ namespace Fishworks.Editing
 
             EditorGUILayout.Space(GroupSpacing);
 
-            if (!FishworksEditorGUI.DrawSection("Advanced", summary, isExpandedByDefault: false))
-                return;
-
-            using (new EditorGUI.IndentLevelScope())
+            if (FishworksEditorGUI.DrawSection("Advanced", summary, isExpandedByDefault: false))
             {
-                FishworksEditorGUI.DrawPropertyFieldWithUnit(connectingTimeoutSecondsSerializedProperty, "Connecting Timeout", "s");
-                FishworksEditorGUI.DrawPropertyFieldWithUnit(idleTimeoutSecondsSerializedProperty, "Idle Timeout", "s");
-                FishworksEditorGUI.DrawKibibyteField(sendRateMinimumSerializedProperty, "Minimum Send Rate", "KiB/s");
-                FishworksEditorGUI.DrawKibibyteField(sendRateMaximumSerializedProperty, "Maximum Send Rate", "KiB/s");
-                FishworksEditorGUI.DrawKibibyteField(sendBufferSizeSerializedProperty, "Send Buffer Size", "KiB");
+                using (new EditorGUI.IndentLevelScope())
+                {
+                    FishworksEditorGUI.DrawPropertyFieldWithUnit(connectingTimeoutSecondsSerializedProperty, "Connecting Timeout", "s");
+                    FishworksEditorGUI.DrawPropertyFieldWithUnit(idleTimeoutSecondsSerializedProperty, "Idle Timeout", "s");
+                    FishworksEditorGUI.DrawKibibyteField(sendRateMinimumSerializedProperty, "Minimum Send Rate", "KiB/s");
+                    FishworksEditorGUI.DrawKibibyteField(sendRateMaximumSerializedProperty, "Maximum Send Rate", "KiB/s");
+                    FishworksEditorGUI.DrawKibibyteField(sendBufferSizeSerializedProperty, "Send Buffer Size", "KiB");
+                }
             }
 
-            // Judged only while the selection agrees, so a warning never describes one object by another's settings.
+            // Drawn while the section is collapsed too, since a warning nobody sees is no use. Judged only while the selection agrees, so
+            // a warning never describes one object by another's settings.
             if (!sendRateMinimumSerializedProperty.hasMultipleDifferentValues && !sendRateMaximumSerializedProperty.hasMultipleDifferentValues && sendRateMinimumBytes > sendRateMaximumBytes)
                 EditorGUILayout.HelpBox("The minimum send rate is above the maximum. Lower it, or raise the maximum to match. Zero reads as Steam's default, 256 KiB/s.", MessageType.Warning);
 
