@@ -3,7 +3,7 @@ using NUnit.Framework;
 using Steamworks;
 using UnityEngine.TestTools;
 
-namespace Fishworks.Tests
+namespace Fishworks.NET.Tests
 {
     /// <summary>
     /// Covers <see cref="SteamTicketAuthenticator"/> and <see cref="SharedSteamIds"/> on a running Steam.

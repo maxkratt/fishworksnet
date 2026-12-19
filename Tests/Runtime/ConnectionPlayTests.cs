@@ -8,7 +8,7 @@ using NUnit.Framework;
 using Steamworks;
 using UnityEngine.TestTools;
 
-namespace Fishworks.Tests
+namespace Fishworks.NET.Tests
 {
     /// <summary>
     /// Covers joining, leaving and being dropped, and the messages between, on a running Steam.

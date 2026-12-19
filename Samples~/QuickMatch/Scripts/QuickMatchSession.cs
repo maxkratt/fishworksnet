@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Fishworks.Samples.QuickMatch
+namespace Fishworks.NET.Samples.QuickMatch
 {
     /// <summary>
     /// Carries the matched lobby from the menu scene to the game scene, and why the match ended back, with the names both scenes agree on.
@@ -26,11 +26,11 @@ namespace Fishworks.Samples.QuickMatch
         /// <summary>
         /// The name of the menu scene.
         /// </summary>
-        public const string MenuSceneName = "FishworksQuickMatch";
+        public const string MenuSceneName = "FishworksNetQuickMatch";
         /// <summary>
         /// The name of the game scene.
         /// </summary>
-        public const string GameSceneName = "FishworksQuickMatchGame";
+        public const string GameSceneName = "FishworksNetQuickMatchGame";
         /// <summary>
         /// The lobby data key of the SteamID that hosts the match.
         /// </summary>

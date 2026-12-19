@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Fishworks.Samples.DedicatedServer.Editor
+namespace Fishworks.NET.Samples.DedicatedServer.Editor
 {
     /// <summary>
     /// Inspector for <see cref="DedicatedServerListing"/>: the scene objects it drives, what the server lists, then the parts of the panel.

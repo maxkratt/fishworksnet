@@ -1,9 +1,10 @@
 {
-    "name": "Fishworks.Editor",
-    "rootNamespace": "Fishworks.Editing",
+    "name": "Fishworks.NET.Samples.Editor",
+    "rootNamespace": "Fishworks.NET.Samples.Editor",
     "references": [
         "FishNet.Runtime",
-        "Fishworks.Runtime"
+        "Fishworks.NET.Samples",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [
         "Editor"
@@ -12,8 +13,12 @@
     "allowUnsafeCode": false,
     "overrideReferences": false,
     "precompiledReferences": [],
-    "autoReferenced": true,
-    "defineConstraints": [],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "FISHWORKS_STEAMWORKS",
+        "!DISABLESTEAMWORKS",
+        "UNITY_STANDALONE || UNITY_ANDROID || STEAMWORKS_WIN || STEAMWORKS_LIN_OSX"
+    ],
     "versionDefines": [
         {
             "name": "com.rlabrecque.steamworks.net",

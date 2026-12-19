@@ -8,7 +8,7 @@ using Steamworks;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Fishworks.Tests
+namespace Fishworks.NET.Tests
 {
     /// <summary>
     /// What every play mode case needs: Steam, peers that are cleaned up, and waits that pump Steam's callbacks.
@@ -125,7 +125,7 @@ namespace Fishworks.Tests
         }
 
         /// <summary>
-        /// Starts a Fishworks client dialling a server in this process.
+        /// Starts a Fishworks.NET client dialling a server in this process.
         /// </summary>
         /// <param name="server">The peer running the server.</param>
         /// <param name="client">The peer running the client.</param>
@@ -137,7 +137,7 @@ namespace Fishworks.Tests
         }
 
         /// <summary>
-        /// Starts a Fishworks client and waits until it has joined.
+        /// Starts a Fishworks.NET client and waits until it has joined.
         /// </summary>
         /// <param name="server">The peer running the server.</param>
         /// <param name="client">The peer running the client.</param>

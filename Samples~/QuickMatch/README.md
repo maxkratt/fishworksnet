@@ -15,16 +15,16 @@ One Find Match button. It searches for an open lobby, farther out each time, and
 
 ## Requirements
 
-- FishNet 4.5.7 or later, Fishworks, Steamworks.NET, and the Shared sample imported beside this one.
+- FishNet 4.5.7 or later, Fishworks.NET, Steamworks.NET, and the Shared sample imported beside this one.
 - Steam running and logged in, and `steam_appid.txt` in the project folder (see the Shared sample's README).
-- Both scenes in the build, since they load each other by name. Select **QuickMatch** in `Scenes/FishworksQuickMatch.unity` and press **Add both scenes to the build** in its inspector.
+- Both scenes in the build, since they load each other by name. Select **QuickMatch** in `Scenes/FishworksNetQuickMatch.unity` and press **Add both scenes to the build** in its inspector.
 
 ## Testing with two accounts
 
 Steam does not connect two copies on one account by SteamID, so this takes two accounts.
 
-1. Open `Scenes/FishworksQuickMatchGame.unity`. If FishNet asks, let it set the NetworkManager's Spawnable Prefabs to DefaultPrefabObjects.
-2. Open `Scenes/FishworksQuickMatch.unity` and add both scenes to the build as above, with this one first.
+1. Open `Scenes/FishworksNetQuickMatchGame.unity`. If FishNet asks, let it set the NetworkManager's Spawnable Prefabs to DefaultPrefabObjects.
+2. Open `Scenes/FishworksNetQuickMatch.unity` and add both scenes to the build as above, with this one first.
 3. Build it, copy `steam_appid.txt` beside the executable, and run one copy on each Steam account.
 4. Press **Find Match** on one, then on the other. Both load the game scene, and each lists both players.
 5. Press **Leave match** on the host. The other player returns to the menu, which says that the host left.

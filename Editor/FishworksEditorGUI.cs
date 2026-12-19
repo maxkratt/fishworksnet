@@ -2,17 +2,17 @@ using System;
 using UnityEditor;
 using UnityEngine;
 
-namespace Fishworks.Editing
+namespace Fishworks.NET.Editing
 {
     /// <summary>
-    /// The drawing helpers the Fishworks inspectors share: collapsible sections, and fields that carry their unit.
+    /// The drawing helpers the Fishworks.NET inspectors share: collapsible sections, and fields that carry their unit.
     /// </summary>
     internal static class FishworksEditorGUI
     {
         /// <summary>
         /// The session key prefix that records whether each section is expanded, followed by the section's title.
         /// </summary>
-        private const string SectionExpandedSessionKeyPrefix = "Fishworks.Section.";
+        private const string SectionExpandedSessionKeyPrefix = "Fishworks.NET.Section.";
         /// <summary>
         /// The bytes in one kibibyte, the unit byte counts are entered in.
         /// </summary>

@@ -5,7 +5,7 @@ using Steamworks;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Fishworks.Samples.DedicatedServer
+namespace Fishworks.NET.Samples.DedicatedServer
 {
     /// <summary>
     /// Starts a dedicated server on a Steam game server and lists it in Steam's server browser, reachable by a fake IP or by its real IP,
@@ -29,7 +29,7 @@ namespace Fishworks.Samples.DedicatedServer
         /// <summary>
         /// The game tag this sample's servers carry, which the browser filters to.
         /// </summary>
-        public const string SampleTag = "fishworks_dedicated_server";
+        public const string SampleTag = "fishworks_net_dedicated_server";
         /// <summary>
         /// The prefix of the game tag that holds a Fake IP server's address. A listing without one is reached at the IP and port Steam lists.
         /// </summary>
@@ -44,14 +44,14 @@ namespace Fishworks.Samples.DedicatedServer
         /// The scene's NetworkManager, whose transport is on Fake IP or IP Address with its Game Server option on.
         /// </summary>
         [SerializeField]
-        [Tooltip("The scene's NetworkManager, whose Fishworks transport is on Fake IP or IP Address, with its Game Server option on.")]
+        [Tooltip("The scene's NetworkManager, whose Fishworks.NET transport is on Fake IP or IP Address, with its Game Server option on.")]
         private NetworkManager _networkManager;
         /// <summary>
         /// The name the server is listed under.
         /// </summary>
         [SerializeField]
         [Tooltip("The name the server is listed under.")]
-        private string _serverName = "Fishworks dedicated server";
+        private string _serverName = "Fishworks.NET dedicated server";
         /// <summary>
         /// The map the server lists.
         /// </summary>
@@ -77,7 +77,7 @@ namespace Fishworks.Samples.DedicatedServer
         [Tooltip("The server's SteamID, address and player count, one row each. The address row's button copies the address.")]
         private SampleList _detailList;
         /// <summary>
-        /// The NetworkManager's Fishworks transport.
+        /// The NetworkManager's Fishworks.NET transport.
         /// </summary>
         private FishworksTransport _transport;
         /// <summary>
@@ -118,7 +118,7 @@ namespace Fishworks.Samples.DedicatedServer
 
             if (!_steamBootstrap.GameServerEnabled || !_transport.GameServerEnabled)
             {
-                ShowFailure("Turn on Game Server on both the Steam Bootstrap and the Fishworks transport.");
+                ShowFailure("Turn on Game Server on both the Steam Bootstrap and the Fishworks.NET transport.");
 
                 return;
             }
@@ -126,7 +126,7 @@ namespace Fishworks.Samples.DedicatedServer
             // An anonymous game server gets a new SteamID each run, so players are given an address instead.
             if (_transport.Addressing is FishworksAddressing.SteamId)
             {
-                ShowFailure("Set the Fishworks transport's Addressing to Fake IP or IP Address.");
+                ShowFailure("Set the Fishworks.NET transport's Addressing to Fake IP or IP Address.");
 
                 return;
             }

@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Fishworks.Samples.QuickMatch.Editor
+namespace Fishworks.NET.Samples.QuickMatch.Editor
 {
     /// <summary>
     /// Inspector for <see cref="QuickMatchGame"/>: the scene objects it drives, then the parts of the panel.

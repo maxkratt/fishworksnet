@@ -5,14 +5,14 @@ using FishNet.Transporting;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Fishworks.Samples.VoiceChat
+namespace Fishworks.NET.Samples.VoiceChat
 {
     /// <summary>
     /// Hosts, or joins a host by SteamID, and lists the players. Each player's <see cref="VoiceChatPlayer"/> carries their voice.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The scene's NetworkManager carries the Fishworks transport with <see cref="FishworksTransport.ShareSteamIdsEnabled"/> on, a
+    /// The scene's NetworkManager carries the Fishworks.NET transport with <see cref="FishworksTransport.ShareSteamIdsEnabled"/> on, a
     /// <see cref="SteamTicketAuthenticator"/>, and a PlayerSpawner that spawns a talking capsule for each player once it is authenticated.
     /// </para>
     /// <para>
@@ -101,7 +101,7 @@ namespace Fishworks.Samples.VoiceChat
         [Tooltip("The list of players.")]
         private SampleList _playerList;
         /// <summary>
-        /// The NetworkManager's Fishworks transport.
+        /// The NetworkManager's Fishworks.NET transport.
         /// </summary>
         private FishworksTransport _transport;
         /// <summary>

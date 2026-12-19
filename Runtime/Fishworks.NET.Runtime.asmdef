@@ -1,12 +1,9 @@
 {
-    "name": "Fishworks.Samples.LobbyBrowser",
-    "rootNamespace": "Fishworks.Samples.LobbyBrowser",
+    "name": "Fishworks.NET.Runtime",
+    "rootNamespace": "Fishworks.NET",
     "references": [
         "FishNet.Runtime",
-        "Fishworks.Runtime",
-        "Fishworks.Samples",
-        "com.rlabrecque.steamworks.net",
-        "UnityEngine.UI"
+        "com.rlabrecque.steamworks.net"
     ],
     "includePlatforms": [
         "Editor",
@@ -19,17 +16,18 @@
     "allowUnsafeCode": false,
     "overrideReferences": false,
     "precompiledReferences": [],
-    "autoReferenced": false,
-    "defineConstraints": [
-        "FISHWORKS_STEAMWORKS",
-        "!DISABLESTEAMWORKS",
-        "UNITY_STANDALONE || UNITY_ANDROID || STEAMWORKS_WIN || STEAMWORKS_LIN_OSX"
-    ],
+    "autoReferenced": true,
+    "defineConstraints": [],
     "versionDefines": [
         {
             "name": "com.rlabrecque.steamworks.net",
             "expression": "",
             "define": "FISHWORKS_STEAMWORKS"
+        },
+        {
+            "name": "com.rlabrecque.steamworks.net",
+            "expression": "2025.165.0",
+            "define": "FISHWORKS_STEAMWORKS_2025_165_OR_NEWER"
         }
     ],
     "noEngineReferences": false

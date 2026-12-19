@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using Steamworks;
 using UnityEngine;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     /// <summary>
     /// The Steam networking calls a <see cref="FishworksTransport"/> server makes, routed to either the user's interface or the game server's.

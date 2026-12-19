@@ -1,12 +1,13 @@
 {
-    "name": "Fishworks.Samples.DedicatedServer",
-    "rootNamespace": "Fishworks.Samples.DedicatedServer",
+    "name": "Fishworks.NET.Samples.VoiceChat",
+    "rootNamespace": "Fishworks.NET.Samples.VoiceChat",
     "references": [
         "FishNet.Runtime",
-        "Fishworks.Runtime",
-        "Fishworks.Samples",
+        "Fishworks.NET.Runtime",
+        "Fishworks.NET.Samples",
         "com.rlabrecque.steamworks.net",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [
         "Editor",
@@ -30,6 +31,11 @@
             "name": "com.rlabrecque.steamworks.net",
             "expression": "",
             "define": "FISHWORKS_STEAMWORKS"
+        },
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "",
+            "define": "FISHWORKS_SAMPLES_INPUT_SYSTEM"
         }
     ],
     "noEngineReferences": false

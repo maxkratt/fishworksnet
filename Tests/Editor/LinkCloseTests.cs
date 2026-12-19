@@ -10,7 +10,7 @@ using FishNet.Managing.Server;
 using NUnit.Framework;
 using Steamworks;
 
-namespace Fishworks.Tests
+namespace Fishworks.NET.Tests
 {
     /// <summary>
     /// Covers that the side a close is sent to reads the reason the closing side gave.

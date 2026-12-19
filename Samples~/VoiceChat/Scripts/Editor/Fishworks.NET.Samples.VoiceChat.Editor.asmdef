@@ -1,9 +1,9 @@
 {
-    "name": "Fishworks.Samples.VoiceChat.Editor",
-    "rootNamespace": "Fishworks.Samples.VoiceChat.Editor",
+    "name": "Fishworks.NET.Samples.VoiceChat.Editor",
+    "rootNamespace": "Fishworks.NET.Samples.VoiceChat.Editor",
     "references": [
-        "Fishworks.Samples",
-        "Fishworks.Samples.VoiceChat",
+        "Fishworks.NET.Samples",
+        "Fishworks.NET.Samples.VoiceChat",
         "UnityEngine.UI"
     ],
     "includePlatforms": [

@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Fishworks.Samples.Editor
+namespace Fishworks.NET.Samples.Editor
 {
     /// <summary>
     /// Inspector for <see cref="PlayerMover"/>: the move speed, the height above the ground, and when and where a fallen object is put back.

@@ -5,7 +5,7 @@ using Steamworks;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Fishworks.Samples.LobbyBrowser
+namespace Fishworks.NET.Samples.LobbyBrowser
 {
     /// <summary>
     /// Lists public Steam lobbies by distance, with an estimated ping for each, and joins the one picked. The host starts its server,
@@ -107,7 +107,7 @@ namespace Fishworks.Samples.LobbyBrowser
         [Tooltip("The lobbies found, hidden until a search finds one.")]
         private SampleList _lobbyList;
         /// <summary>
-        /// The NetworkManager's Fishworks transport, or <see langword="null"/> when Steam is not up.
+        /// The NetworkManager's Fishworks.NET transport, or <see langword="null"/> when Steam is not up.
         /// </summary>
         private FishworksTransport _transport;
         /// <summary>
@@ -150,7 +150,7 @@ namespace Fishworks.Samples.LobbyBrowser
         /// The lobby data key that marks a lobby as this sample's. Every developer testing on App ID 480 shares one lobby list, so a
         /// search asks only for lobbies that carry it.
         /// </summary>
-        private const string SampleKey = "fishworks_sample";
+        private const string SampleKey = "fishworks_net_sample";
         /// <summary>
         /// The lobby data value under <see cref="SampleKey"/>.
         /// </summary>

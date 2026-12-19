@@ -1,6 +1,6 @@
 using NUnit.Framework;
 
-namespace Fishworks.Tests
+namespace Fishworks.NET.Tests
 {
     /// <summary>
     /// Covers the order <see cref="ConnectionIdPool"/> gives connection ids out in.

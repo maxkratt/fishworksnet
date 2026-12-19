@@ -7,7 +7,7 @@ using FishNet.Transporting;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Fishworks.Samples.BanList
+namespace Fishworks.NET.Samples.BanList
 {
     /// <summary>
     /// Hosts, or joins a host by SteamID. The host can kick, ban or blacklist a player, and take a ban or a blacklist entry back.
@@ -121,7 +121,7 @@ namespace Fishworks.Samples.BanList
         [Tooltip("The line that says where the blacklist file is. Shown to a host.")]
         private Text _hintLabel;
         /// <summary>
-        /// The NetworkManager's Fishworks transport.
+        /// The NetworkManager's Fishworks.NET transport.
         /// </summary>
         private FishworksTransport _transport;
         /// <summary>
@@ -155,7 +155,7 @@ namespace Fishworks.Samples.BanList
         /// <summary>
         /// The blacklist file's name, under <see cref="Application.persistentDataPath"/>.
         /// </summary>
-        private const string BlacklistFileName = "FishworksBanListBlacklist.txt";
+        private const string BlacklistFileName = "FishworksNetBanListBlacklist.txt";
 
         /// <summary>
         /// Sets the filter, and listens to the buttons and to everything the panel shows.

@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
-namespace Fishworks.Samples
+namespace Fishworks.NET.Samples
 {
     /// <summary>
     /// Moves a player's object with WASD or the arrow keys on the peer that owns it, standing it on whatever ground is below, letting it

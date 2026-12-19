@@ -1,7 +1,7 @@
 using System;
 using UnityEditor;
 
-namespace Fishworks.Editing
+namespace Fishworks.NET.Editing
 {
     /// <summary>
     /// The inspector of <see cref="SteamTicketAuthenticator"/>: the script row and the authentication timeout with its unit.

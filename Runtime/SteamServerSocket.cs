@@ -12,7 +12,7 @@ using FishNet.Managing.Server;
 using FishNet.Transporting;
 using Steamworks;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     /// <summary>
     /// The server half of <see cref="FishworksTransport"/>: a Steam listen socket reached as <see cref="FishworksTransport.Addressing"/>
@@ -257,7 +257,7 @@ namespace Fishworks
             }
 
             SetState(LocalConnectionState.Started);
-            NetworkManager.Log($"Fishworks server listening by [{_transport.Addressing}]{DescribeListenTarget()} on the [{InterfaceName}] interface.");
+            NetworkManager.Log($"Fishworks.NET server listening by [{_transport.Addressing}]{DescribeListenTarget()} on the [{InterfaceName}] interface.");
 
             if (steamNetworkingInterface == SteamNetworkingInterface.GameServer)
                 LogGameServerIdentity();
@@ -444,7 +444,7 @@ namespace Fishworks
              * call, so the server stops here, forgetting its handles, rather than receiving and sending into a dead interface. */
             if (steamNetworkingInterface.IsShutDown())
             {
-                NetworkManager.LogWarning("Steam was shut down while the Fishworks server was running, so the server stopped.");
+                NetworkManager.LogWarning("Steam was shut down while the Fishworks.NET server was running, so the server stopped.");
                 Stop(LinkClose.FromLocal(DisconnectReason.SteamShutDown));
 
                 return;

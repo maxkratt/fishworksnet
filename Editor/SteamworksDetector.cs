@@ -7,10 +7,10 @@ using System.Diagnostics;
 using UnityEditor;
 using UnityEditor.Compilation;
 
-namespace Fishworks.Editing
+namespace Fishworks.NET.Editing
 {
     /// <summary>
-    /// Reports whether Steamworks.NET is installed and whether Fishworks' Steam support is compiled in, so the inspectors can tell a
+    /// Reports whether Steamworks.NET is installed and whether Fishworks.NET's Steam support is compiled in, so the inspectors can tell a
     /// missing package from one that is compiled out.
     /// </summary>
     /// <remarks>
@@ -34,7 +34,7 @@ namespace Fishworks.Editing
             }
         }
         /// <summary>
-        /// True when Fishworks' Steam support is compiled in: the package is installed, <c>DISABLESTEAMWORKS</c> is not defined and the
+        /// True when Fishworks.NET's Steam support is compiled in: the package is installed, <c>DISABLESTEAMWORKS</c> is not defined and the
         /// build target is one Steamworks.NET supports.
         /// </summary>
         public static bool IsEnabled
@@ -49,7 +49,7 @@ namespace Fishworks.Editing
             }
         }
         /// <summary>
-        /// True when <c>DISABLESTEAMWORKS</c> is defined, which compiles Steamworks.NET and Fishworks' Steam support out.
+        /// True when <c>DISABLESTEAMWORKS</c> is defined, which compiles Steamworks.NET and Fishworks.NET's Steam support out.
         /// </summary>
         public static bool IsDisabledByDefine
         {
@@ -81,7 +81,7 @@ namespace Fishworks.Editing
         /// </summary>
         public const string PackageName = "com.rlabrecque.steamworks.net";
         /// <summary>
-        /// The git URL the Package Manager adds Steamworks.NET from, pinned to the newest version Fishworks supports.
+        /// The git URL the Package Manager adds Steamworks.NET from, pinned to the newest version Fishworks.NET supports.
         /// </summary>
         public const string PackageUrl = "https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.165.0";
         /// <summary>
@@ -95,15 +95,15 @@ namespace Fishworks.Editing
         /// <summary>
         /// The session key recording that a request to add Steamworks.NET was made and has not failed, so no second one starts before the recompile.
         /// </summary>
-        public const string AddRequestedSessionKey = "Fishworks.AddRequested";
+        public const string AddRequestedSessionKey = "Fishworks.NET.AddRequested";
         /// <summary>
         /// The session key recording that Git was looked for this editor session.
         /// </summary>
-        private const string GitCheckedSessionKey = "Fishworks.GitChecked";
+        private const string GitCheckedSessionKey = "Fishworks.NET.GitChecked";
         /// <summary>
         /// The session key recording whether Git was found.
         /// </summary>
-        private const string GitFoundSessionKey = "Fishworks.GitFound";
+        private const string GitFoundSessionKey = "Fishworks.NET.GitFound";
         /// <summary>
         /// How long the Git check waits for <c>git --version</c> to answer, in milliseconds.
         /// </summary>

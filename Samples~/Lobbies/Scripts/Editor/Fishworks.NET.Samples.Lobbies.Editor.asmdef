@@ -1,9 +1,9 @@
 {
-    "name": "Fishworks.Samples.QuickMatch.Editor",
-    "rootNamespace": "Fishworks.Samples.QuickMatch.Editor",
+    "name": "Fishworks.NET.Samples.Lobbies.Editor",
+    "rootNamespace": "Fishworks.NET.Samples.Lobbies.Editor",
     "references": [
-        "Fishworks.Samples",
-        "Fishworks.Samples.QuickMatch",
+        "Fishworks.NET.Samples",
+        "Fishworks.NET.Samples.Lobbies",
         "UnityEngine.UI"
     ],
     "includePlatforms": [

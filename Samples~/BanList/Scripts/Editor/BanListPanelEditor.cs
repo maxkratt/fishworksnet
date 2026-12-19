@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Fishworks.Samples.BanList.Editor
+namespace Fishworks.NET.Samples.BanList.Editor
 {
     /// <summary>
     /// Inspector for <see cref="BanListPanel"/>: the scene objects it drives, then the parts of the panel.

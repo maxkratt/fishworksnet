@@ -4,7 +4,7 @@ using FishNet.Managing.Server;
 using FishNet.Transporting;
 using UnityEngine;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     /// <summary>
     /// A FishNet transport over Steam Networking Sockets, through Steamworks.NET: by default a server listens by its SteamID over
@@ -16,8 +16,8 @@ namespace Fishworks
     /// component still loads, so scenes keep it, and starting logs why it cannot run.
     /// </remarks>
     [DisallowMultipleComponent]
-    [AddComponentMenu("FishNet/Transport/Fishworks")]
-    [HelpURL("https://github.com/maxkratt/fishworks#settings")]
+    [AddComponentMenu("FishNet/Transport/Fishworks.NET")]
+    [HelpURL("https://github.com/maxkratt/fishworks.net#settings")]
     public partial class FishworksTransport : Transport
     {
         /// <inheritdoc/>
@@ -216,7 +216,7 @@ namespace Fishworks
         /// FishNet's kick reason when <see cref="LastDisconnectReason"/> is <see cref="DisconnectReason.Kicked"/>, otherwise <see cref="KickReason.Unset"/>.
         /// </summary>
         /// <remarks>
-        /// The server sends it with the close, which FishNet's own kick does not. It travels when Fishworks is the server's only transport;
+        /// The server sends it with the close, which FishNet's own kick does not. It travels when Fishworks.NET is the server's only transport;
         /// under a multiplexing transport a kick reads as <see cref="DisconnectReason.Disconnected"/>.
         /// </remarks>
         public KickReason LastKickReason { get; private set; }

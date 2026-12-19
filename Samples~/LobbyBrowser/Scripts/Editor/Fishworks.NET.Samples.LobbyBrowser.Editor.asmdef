@@ -1,18 +1,13 @@
 {
-    "name": "Fishworks.Samples.BanList",
-    "rootNamespace": "Fishworks.Samples.BanList",
+    "name": "Fishworks.NET.Samples.LobbyBrowser.Editor",
+    "rootNamespace": "Fishworks.NET.Samples.LobbyBrowser.Editor",
     "references": [
-        "FishNet.Runtime",
-        "Fishworks.Runtime",
-        "Fishworks.Samples",
+        "Fishworks.NET.Samples",
+        "Fishworks.NET.Samples.LobbyBrowser",
         "UnityEngine.UI"
     ],
     "includePlatforms": [
-        "Editor",
-        "LinuxStandalone64",
-        "macOSStandalone",
-        "WindowsStandalone32",
-        "WindowsStandalone64"
+        "Editor"
     ],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

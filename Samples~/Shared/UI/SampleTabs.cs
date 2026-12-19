@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Fishworks.Samples
+namespace Fishworks.NET.Samples
 {
     /// <summary>
     /// A row of toggles in one toggle group, drawn as tabs: one is always picked, and its label changes colour.

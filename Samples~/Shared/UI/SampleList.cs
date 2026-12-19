@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Fishworks.Samples
+namespace Fishworks.NET.Samples
 {
     /// <summary>
     /// A framed list with a header line and a scroll view of rows, copied from a hidden template row. It grows with its rows up to its

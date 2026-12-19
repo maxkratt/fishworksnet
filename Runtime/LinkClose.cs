@@ -7,7 +7,7 @@ using System;
 using FishNet.Managing.Server;
 using Steamworks;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     /// <summary>
     /// Why one link closed: the reason, the kick reason that came with a kick, Steam's end reason code and its text.

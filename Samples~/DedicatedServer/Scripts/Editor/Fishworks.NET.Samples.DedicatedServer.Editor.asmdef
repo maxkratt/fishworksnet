@@ -1,18 +1,13 @@
 {
-    "name": "Fishworks.Samples.QuickStart",
-    "rootNamespace": "Fishworks.Samples.QuickStart",
+    "name": "Fishworks.NET.Samples.DedicatedServer.Editor",
+    "rootNamespace": "Fishworks.NET.Samples.DedicatedServer.Editor",
     "references": [
-        "FishNet.Runtime",
-        "Fishworks.Runtime",
-        "Fishworks.Samples",
+        "Fishworks.NET.Samples",
+        "Fishworks.NET.Samples.DedicatedServer",
         "UnityEngine.UI"
     ],
     "includePlatforms": [
-        "Editor",
-        "LinuxStandalone64",
-        "macOSStandalone",
-        "WindowsStandalone32",
-        "WindowsStandalone64"
+        "Editor"
     ],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

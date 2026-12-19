@@ -14,7 +14,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Fishworks.Tests
+namespace Fishworks.NET.Tests
 {
     /// <summary>
     /// One peer of a play mode case: a NetworkManager of its own, with the transports the case asked for, recording what it receives.
@@ -27,7 +27,7 @@ namespace Fishworks.Tests
         /// </summary>
         public readonly NetworkManager NetworkManager;
         /// <summary>
-        /// The peer's Fishworks transport, or <see langword="null"/> when it has none.
+        /// The peer's Fishworks.NET transport, or <see langword="null"/> when it has none.
         /// </summary>
         public readonly FishworksTransport Transport;
         /// <summary>
@@ -174,7 +174,7 @@ namespace Fishworks.Tests
     internal enum PeerTransports : uint
     {
         /// <summary>
-        /// Fishworks, by IP address.
+        /// Fishworks.NET, by IP address.
         /// </summary>
         Fishworks = 1,
         /// <summary>

@@ -1,6 +1,6 @@
 using FishNet.Broadcast;
 
-namespace Fishworks.Samples.BanList
+namespace Fishworks.NET.Samples.BanList
 {
     /// <summary>
     /// Tells a player why the host is about to disconnect them.

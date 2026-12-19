@@ -1,10 +1,10 @@
 {
-    "name": "Fishworks.Samples.Lobbies",
-    "rootNamespace": "Fishworks.Samples.Lobbies",
+    "name": "Fishworks.NET.Samples.Lobbies",
+    "rootNamespace": "Fishworks.NET.Samples.Lobbies",
     "references": [
         "FishNet.Runtime",
-        "Fishworks.Runtime",
-        "Fishworks.Samples",
+        "Fishworks.NET.Runtime",
+        "Fishworks.NET.Samples",
         "com.rlabrecque.steamworks.net",
         "UnityEngine.UI"
     ],

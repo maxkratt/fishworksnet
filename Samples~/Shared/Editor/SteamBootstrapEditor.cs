@@ -1,7 +1,7 @@
 using UnityEditor;
 using UnityEngine;
 
-namespace Fishworks.Samples.Editor
+namespace Fishworks.NET.Samples.Editor
 {
     /// <summary>
     /// Inspector for <see cref="SteamBootstrap"/>: the user's App ID or the game server's settings, and while playing whether Steam is up and the SteamID.

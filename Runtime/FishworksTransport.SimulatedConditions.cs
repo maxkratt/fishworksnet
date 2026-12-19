@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     public partial class FishworksTransport
     {

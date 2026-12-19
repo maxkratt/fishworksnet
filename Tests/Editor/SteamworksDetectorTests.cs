@@ -1,7 +1,7 @@
-using Fishworks.Editing;
+using Fishworks.NET.Editing;
 using NUnit.Framework;
 
-namespace Fishworks.Tests
+namespace Fishworks.NET.Tests
 {
     /// <summary>
     /// Covers how <see cref="SteamworksDetector"/> reads this project.

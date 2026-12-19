@@ -1,6 +1,6 @@
 using System;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     /// <summary>
     /// Reads named values from a process's launch arguments.

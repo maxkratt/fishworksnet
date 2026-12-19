@@ -1,10 +1,10 @@
 {
-    "name": "Fishworks.Tests.Editor",
-    "rootNamespace": "Fishworks.Tests",
+    "name": "Fishworks.NET.Tests.Editor",
+    "rootNamespace": "Fishworks.NET.Tests",
     "references": [
         "FishNet.Runtime",
-        "Fishworks.Runtime",
-        "Fishworks.Editor",
+        "Fishworks.NET.Runtime",
+        "Fishworks.NET.Editor",
         "com.rlabrecque.steamworks.net",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

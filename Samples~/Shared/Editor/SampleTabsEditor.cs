@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Fishworks.Samples.Editor
+namespace Fishworks.NET.Samples.Editor
 {
     /// <summary>
     /// Inspector for <see cref="SampleTabs"/>: the tabs, then their label colours.

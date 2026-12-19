@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     public partial class FishworksTransport
     {

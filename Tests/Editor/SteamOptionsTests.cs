@@ -7,7 +7,7 @@ using NUnit.Framework;
 using Steamworks;
 using UnityEngine;
 
-namespace Fishworks.Tests
+namespace Fishworks.NET.Tests
 {
     /// <summary>
     /// Covers the per-link Steam options a <see cref="FishworksTransport"/> builds from its settings.

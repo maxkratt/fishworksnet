@@ -1,13 +1,19 @@
 {
-    "name": "Fishworks.Samples.DedicatedServer.Editor",
-    "rootNamespace": "Fishworks.Samples.DedicatedServer.Editor",
+    "name": "Fishworks.NET.Samples.DedicatedServer",
+    "rootNamespace": "Fishworks.NET.Samples.DedicatedServer",
     "references": [
-        "Fishworks.Samples",
-        "Fishworks.Samples.DedicatedServer",
+        "FishNet.Runtime",
+        "Fishworks.NET.Runtime",
+        "Fishworks.NET.Samples",
+        "com.rlabrecque.steamworks.net",
         "UnityEngine.UI"
     ],
     "includePlatforms": [
-        "Editor"
+        "Editor",
+        "LinuxStandalone64",
+        "macOSStandalone",
+        "WindowsStandalone32",
+        "WindowsStandalone64"
     ],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

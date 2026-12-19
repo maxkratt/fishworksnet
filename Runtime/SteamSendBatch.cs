@@ -8,7 +8,7 @@ using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Steamworks;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     /// <summary>
     /// One socket's Steam-owned messages built this tick, and the interface they are sent through.

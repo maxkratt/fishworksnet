@@ -14,7 +14,7 @@ using Steamworks;
 using UnityEngine;
 #endif
 
-namespace Fishworks
+namespace Fishworks.NET
 {
 #if FISHWORKS_STEAMWORKS_ENABLED
     public partial class FishworksTransport
@@ -316,7 +316,7 @@ namespace Fishworks
             }
             catch (InvalidOperationException invalidOperationException)
             {
-                NetworkManager.LogError($"Steam is not initialized: [{invalidOperationException.Message}]. Call SteamAPI.Init, or GameServer.Init for the game server interface, before starting Fishworks.");
+                NetworkManager.LogError($"Steam is not initialized: [{invalidOperationException.Message}]. Call SteamAPI.Init, or GameServer.Init for the game server interface, before starting Fishworks.NET.");
 
                 return false;
             }
@@ -783,12 +783,12 @@ namespace Fishworks
         /// <summary>
         /// The error logged when a start is asked of a transport whose Steamworks.NET is compiled out.
         /// </summary>
-        private const string SteamworksUnavailableText = "Steamworks.NET is compiled out for the current build target, or by DISABLESTEAMWORKS, so Fishworks is too and cannot start. Switch to a Windows, macOS or Linux build target, or remove DISABLESTEAMWORKS.";
+        private const string SteamworksUnavailableText = "Steamworks.NET is compiled out for the current build target, or by DISABLESTEAMWORKS, so Fishworks.NET is too and cannot start. Switch to a Windows, macOS or Linux build target, or remove DISABLESTEAMWORKS.";
 #else
         /// <summary>
         /// The error logged when a start is asked of a transport whose Steamworks.NET is not installed.
         /// </summary>
-        private const string SteamworksUnavailableText = "Steamworks.NET is not installed, so Fishworks is compiled out and cannot start. Add com.rlabrecque.steamworks.net to the project.";
+        private const string SteamworksUnavailableText = "Steamworks.NET is not installed, so Fishworks.NET is compiled out and cannot start. Add com.rlabrecque.steamworks.net to the project.";
 #endif
 
         /// <inheritdoc/>

@@ -6,7 +6,7 @@ using Steamworks;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Fishworks.Samples.DedicatedServer
+namespace Fishworks.NET.Samples.DedicatedServer
 {
     /// <summary>
     /// Lists this sample's dedicated servers from Steam's internet or LAN server list, with name, map, players and ping, and joins one by
@@ -34,7 +34,7 @@ namespace Fishworks.Samples.DedicatedServer
         /// The scene's NetworkManager, whose transport is on Fake IP or IP Address.
         /// </summary>
         [SerializeField]
-        [Tooltip("The scene's NetworkManager, whose Fishworks transport is on Fake IP or IP Address.")]
+        [Tooltip("The scene's NetworkManager, whose Fishworks.NET transport is on Fake IP or IP Address.")]
         private NetworkManager _networkManager;
         /// <summary>
         /// The status line under the title.
@@ -91,7 +91,7 @@ namespace Fishworks.Samples.DedicatedServer
         [Tooltip("Leaves the server.")]
         private Button _leaveButton;
         /// <summary>
-        /// The NetworkManager's Fishworks transport, or <see langword="null"/> when Steam is not up.
+        /// The NetworkManager's Fishworks.NET transport, or <see langword="null"/> when Steam is not up.
         /// </summary>
         private FishworksTransport _transport;
         /// <summary>

@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Fishworks.Samples.Editor
+namespace Fishworks.NET.Samples.Editor
 {
     /// <summary>
     /// Inspector for <see cref="SampleListRow"/>: the avatar, the texts and the buttons.

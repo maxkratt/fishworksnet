@@ -17,19 +17,19 @@ using Steamworks;
 #endif
 using UnityEngine;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
 #if FISHWORKS_STEAMWORKS_ENABLED
     /// <summary>
     /// A FishNet <see cref="Authenticator"/> that admits a client only once Steam has confirmed its auth session ticket belongs to the
-    /// SteamID its Fishworks link was authenticated as, and that the account owns the game.
+    /// SteamID its Fishworks.NET link was authenticated as, and that the account owns the game.
     /// </summary>
     /// <remarks>
     /// <para>
     /// Add it beside the NetworkManager, or assign it to the ServerManager's Authenticator. Both sides run it. The client asks Steam for a
     /// ticket, bound to the server it is linked to, as soon as its link is up and sends it once Steam reports it ready; the server begins
     /// an auth session bound to the link's SteamID and approves the client once Steam answers. The host's own client, paired in process,
-    /// is approved at once. Under Multipass, a client of any transport other than Fishworks has no SteamID and is refused.
+    /// is approved at once. Under Multipass, a client of any transport other than Fishworks.NET has no SteamID and is refused.
     /// </para>
     /// <para>
     /// Steam opens one auth session per SteamID. A second link from the same account, such as a player rejoining before the server has
@@ -38,7 +38,7 @@ namespace Fishworks
     /// <para>
     /// Steam's callbacks only queue what they report. The queues and every client's deadline are handled on FishNet's tick, which this
     /// listens to only while a client is pending, a session is open or this peer's own ticket is outstanding. A client refused here
-    /// reads <see cref="DisconnectReason.Refused"/> when Fishworks is the only transport.
+    /// reads <see cref="DisconnectReason.Refused"/> when Fishworks.NET is the only transport.
     /// </para>
     /// <para>
     /// The 1024-byte ticket cap is checked after FishNet has deserialized the broadcast, so the memory one bad broadcast costs is
@@ -50,8 +50,8 @@ namespace Fishworks
     /// </para>
     /// </remarks>
     [DisallowMultipleComponent]
-    [AddComponentMenu("FishNet/Authenticator/Fishworks Steam Ticket Authenticator")]
-    [HelpURL("https://github.com/maxkratt/fishworks#steam-ticket-authentication")]
+    [AddComponentMenu("FishNet/Authenticator/Fishworks.NET Steam Ticket Authenticator")]
+    [HelpURL("https://github.com/maxkratt/fishworks.net#steam-ticket-authentication")]
     public class SteamTicketAuthenticator : Authenticator
     {
         /// <inheritdoc/>
@@ -174,7 +174,7 @@ namespace Fishworks
 
             if (!ulong.TryParse(address, out ulong steamId) || steamId == FishworksTransport.UnsetSteamId)
             {
-                NetworkManager.LogWarning($"A client with no SteamID [{address}] was refused. {nameof(SteamTicketAuthenticator)} admits Fishworks clients only.");
+                NetworkManager.LogWarning($"A client with no SteamID [{address}] was refused. {nameof(SteamTicketAuthenticator)} admits Fishworks.NET clients only.");
                 Refuse(connection);
 
                 return;
@@ -359,10 +359,10 @@ namespace Fishworks
         }
 
         /// <summary>
-        /// Gets the interface the Fishworks server runs on, which Steam's auth sessions for its clients belong to.
+        /// Gets the interface the Fishworks.NET server runs on, which Steam's auth sessions for its clients belong to.
         /// </summary>
         /// <param name="steamNetworkingInterface">The interface.</param>
-        /// <returns><see langword="true"/> when there is a running Fishworks server and its interface is up.</returns>
+        /// <returns><see langword="true"/> when there is a running Fishworks.NET server and its interface is up.</returns>
         private bool TryGetServerNetworkingInterface(out SteamNetworkingInterface steamNetworkingInterface)
         {
             steamNetworkingInterface = null;
@@ -376,7 +376,7 @@ namespace Fishworks
         }
 
         /// <summary>
-        /// Gets the Fishworks transport of this NetworkManager.
+        /// Gets the Fishworks.NET transport of this NetworkManager.
         /// </summary>
         /// <param name="transport">The transport.</param>
         /// <returns><see langword="true"/> when the NetworkManager has one, initialized.</returns>
@@ -593,7 +593,7 @@ namespace Fishworks
         }
 
         /// <summary>
-        /// Has the transport close a client as <see cref="DisconnectReason.Refused"/>, where Fishworks is the only transport.
+        /// Has the transport close a client as <see cref="DisconnectReason.Refused"/>, where Fishworks.NET is the only transport.
         /// </summary>
         /// <param name="connection">The client.</param>
         /// <remarks>Under Multipass the connection id is Multipass's rather than the transport's, so the client reads <see cref="DisconnectReason.Disconnected"/> instead.</remarks>
@@ -771,8 +771,8 @@ namespace Fishworks
     /// cannot vouch for anyone.
     /// </summary>
     [DisallowMultipleComponent]
-    [AddComponentMenu("FishNet/Authenticator/Fishworks Steam Ticket Authenticator")]
-    [HelpURL("https://github.com/maxkratt/fishworks#steam-ticket-authentication")]
+    [AddComponentMenu("FishNet/Authenticator/Fishworks.NET Steam Ticket Authenticator")]
+    [HelpURL("https://github.com/maxkratt/fishworks.net#steam-ticket-authentication")]
     public class SteamTicketAuthenticator : Authenticator
     {
         /// <inheritdoc/>

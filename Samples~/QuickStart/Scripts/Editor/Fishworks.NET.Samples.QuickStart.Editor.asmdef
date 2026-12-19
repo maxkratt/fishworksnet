@@ -1,9 +1,9 @@
 {
-    "name": "Fishworks.Samples.Editor",
-    "rootNamespace": "Fishworks.Samples.Editor",
+    "name": "Fishworks.NET.Samples.QuickStart.Editor",
+    "rootNamespace": "Fishworks.NET.Samples.QuickStart.Editor",
     "references": [
-        "FishNet.Runtime",
-        "Fishworks.Samples",
+        "Fishworks.NET.Samples",
+        "Fishworks.NET.Samples.QuickStart",
         "UnityEngine.UI"
     ],
     "includePlatforms": [

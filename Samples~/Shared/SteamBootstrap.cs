@@ -4,7 +4,7 @@ using FishNet.Managing;
 using Steamworks;
 using UnityEngine;
 
-namespace Fishworks.Samples
+namespace Fishworks.NET.Samples
 {
     /// <summary>
     /// Owns Steam for a sample scene: it initializes the user's Steam, or a Steam game server, pumps its callbacks, and shuts it down after
@@ -109,7 +109,7 @@ namespace Fishworks.Samples
         /// </summary>
         [SerializeField]
         [Tooltip("The game's description, shown in Steam's server browser.")]
-        private string _gameServerDescription = "Fishworks sample";
+        private string _gameServerDescription = "Fishworks.NET sample";
         /// <summary>
         /// The game's version, as four numbers with dots between them.
         /// </summary>

@@ -1,6 +1,6 @@
 using FishNet.Broadcast;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     /// <summary>
     /// The Steam auth session ticket a client sends the server so <see cref="SteamTicketAuthenticator"/> can check it with Steam.

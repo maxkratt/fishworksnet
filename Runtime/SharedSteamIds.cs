@@ -6,14 +6,14 @@ using FishNet.Managing;
 using FishNet.Transporting;
 using UnityEngine;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     /// <summary>
     /// The SteamID of every client, as each peer knows it, filled while <see cref="FishworksTransport.ShareSteamIdsEnabled"/> is on.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// The server records each client's SteamID as Fishworks authenticated its link once FishNet authenticates the client, tells the others,
+    /// The server records each client's SteamID as Fishworks.NET authenticated its link once FishNet authenticates the client, tells the others,
     /// and sends the newcomer everyone already present. Clients of any other transport under Multipass have no SteamID and are left out.
     /// </para>
     /// <para>
@@ -230,7 +230,7 @@ namespace Fishworks
         }
 
         /// <summary>
-        /// Reads the SteamID Fishworks authenticated a client's link as, through FishNet's address lookup so Multipass maps the id.
+        /// Reads the SteamID Fishworks.NET authenticated a client's link as, through FishNet's address lookup so Multipass maps the id.
         /// </summary>
         /// <param name="connection">The client.</param>
         /// <param name="steamId">The SteamID64.</param>

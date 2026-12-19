@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 #endif
 
-namespace Fishworks.Samples.VoiceChat
+namespace Fishworks.NET.Samples.VoiceChat
 {
     /// <summary>
     /// One player's voice. The peer that owns it records through Steam while V is held and sends each compressed chunk to the server, which

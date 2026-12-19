@@ -5,7 +5,7 @@ using UnityEditor.PackageManager;
 using UnityEditor.PackageManager.Requests;
 using UnityEngine;
 
-namespace Fishworks.Editing
+namespace Fishworks.NET.Editing
 {
     /// <summary>
     /// The inspector of <see cref="FishworksTransport"/>. A status box heads it, tinted by state: while Steam support is compiled out it
@@ -441,7 +441,7 @@ namespace Fishworks.Editing
             }
             else if (_assetsCopyPath.Length > 0)
             {
-                DrawCheck(isPassed: false, $"Steamworks.NET is under Assets, where Fishworks cannot see it: delete that copy ({_assetsCopyPath}), then add the package here");
+                DrawCheck(isPassed: false, $"Steamworks.NET is under Assets, where Fishworks.NET cannot see it: delete that copy ({_assetsCopyPath}), then add the package here");
             }
             else
             {

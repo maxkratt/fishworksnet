@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Fishworks.Samples.QuickStart.Editor
+namespace Fishworks.NET.Samples.QuickStart.Editor
 {
     /// <summary>
     /// Inspector for <see cref="QuickStartPanel"/>: the scene objects it drives, then the parts of the panel.

@@ -10,7 +10,7 @@ using FishNet.Managing;
 using FishNet.Transporting;
 using Steamworks;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     /// <summary>
     /// The client half of <see cref="FishworksTransport"/>: one Steam link, over the user's interface, to the server that
@@ -342,7 +342,7 @@ namespace Fishworks
             // As on the server, a Steam shut down under a live link has dropped it.
             if (SteamNetworkingInterface.Client.IsShutDown())
             {
-                NetworkManager.LogWarning("Steam was shut down while the Fishworks client was connected, so the client stopped.");
+                NetworkManager.LogWarning("Steam was shut down while the Fishworks.NET client was connected, so the client stopped.");
                 Stop(LinkClose.FromLocal(DisconnectReason.SteamShutDown));
 
                 return;

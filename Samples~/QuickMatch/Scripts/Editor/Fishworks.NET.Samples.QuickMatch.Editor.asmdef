@@ -1,9 +1,9 @@
 {
-    "name": "Fishworks.Samples.BanList.Editor",
-    "rootNamespace": "Fishworks.Samples.BanList.Editor",
+    "name": "Fishworks.NET.Samples.QuickMatch.Editor",
+    "rootNamespace": "Fishworks.NET.Samples.QuickMatch.Editor",
     "references": [
-        "Fishworks.Samples",
-        "Fishworks.Samples.BanList",
+        "Fishworks.NET.Samples",
+        "Fishworks.NET.Samples.QuickMatch",
         "UnityEngine.UI"
     ],
     "includePlatforms": [

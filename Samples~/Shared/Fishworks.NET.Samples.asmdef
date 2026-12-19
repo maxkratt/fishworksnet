@@ -1,9 +1,9 @@
 {
-    "name": "Fishworks.Samples",
-    "rootNamespace": "Fishworks.Samples",
+    "name": "Fishworks.NET.Samples",
+    "rootNamespace": "Fishworks.NET.Samples",
     "references": [
         "FishNet.Runtime",
-        "Fishworks.Runtime",
+        "Fishworks.NET.Runtime",
         "com.rlabrecque.steamworks.net",
         "UnityEngine.UI",
         "Unity.InputSystem"

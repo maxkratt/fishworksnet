@@ -8,7 +8,7 @@ using System.Runtime.InteropServices;
 using FishNet.Transporting;
 using Steamworks;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     /// <summary>
     /// Reads Steam's native messages into FishNet payloads, and holds the layout and limits both sockets share.

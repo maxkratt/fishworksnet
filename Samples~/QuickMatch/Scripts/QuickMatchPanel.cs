@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-namespace Fishworks.Samples.QuickMatch
+namespace Fishworks.NET.Samples.QuickMatch
 {
     /// <summary>
     /// The matchmaking menu. Find Match searches open lobbies at widening distances and enters the first with room, or creates an invisible
@@ -94,7 +94,7 @@ namespace Fishworks.Samples.QuickMatch
         /// The lobby data key that marks a lobby as this sample's. Every developer testing on App ID 480 shares one lobby list, so a
         /// search asks only for lobbies that carry it.
         /// </summary>
-        private const string SampleKey = "fishworks_sample";
+        private const string SampleKey = "fishworks_net_sample";
         /// <summary>
         /// The lobby data value under <see cref="SampleKey"/>.
         /// </summary>

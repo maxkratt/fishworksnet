@@ -1,6 +1,6 @@
 using NUnit.Framework;
 
-namespace Fishworks.Tests
+namespace Fishworks.NET.Tests
 {
     /// <summary>
     /// Covers how <see cref="CommandLineArguments"/> finds a flag's value.

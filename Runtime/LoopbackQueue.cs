@@ -3,7 +3,7 @@ using System.Buffers;
 using System.Collections.Generic;
 using FishNet.Transporting;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     /// <summary>
     /// Carries packets one way between the host's own client and its server in process, never touching Steam.

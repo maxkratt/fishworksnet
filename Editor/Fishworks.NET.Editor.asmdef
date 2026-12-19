@@ -1,10 +1,9 @@
 {
-    "name": "Fishworks.Samples.Lobbies.Editor",
-    "rootNamespace": "Fishworks.Samples.Lobbies.Editor",
+    "name": "Fishworks.NET.Editor",
+    "rootNamespace": "Fishworks.NET.Editing",
     "references": [
-        "Fishworks.Samples",
-        "Fishworks.Samples.Lobbies",
-        "UnityEngine.UI"
+        "FishNet.Runtime",
+        "Fishworks.NET.Runtime"
     ],
     "includePlatforms": [
         "Editor"
@@ -13,12 +12,8 @@
     "allowUnsafeCode": false,
     "overrideReferences": false,
     "precompiledReferences": [],
-    "autoReferenced": false,
-    "defineConstraints": [
-        "FISHWORKS_STEAMWORKS",
-        "!DISABLESTEAMWORKS",
-        "UNITY_STANDALONE || UNITY_ANDROID || STEAMWORKS_WIN || STEAMWORKS_LIN_OSX"
-    ],
+    "autoReferenced": true,
+    "defineConstraints": [],
     "versionDefines": [
         {
             "name": "com.rlabrecque.steamworks.net",

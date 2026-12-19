@@ -6,10 +6,10 @@ using NUnit.Framework;
 using Steamworks;
 using UnityEngine.TestTools;
 
-namespace Fishworks.Tests
+namespace Fishworks.NET.Tests
 {
     /// <summary>
-    /// Covers Fishworks beside Tugboat under FishNet's Multipass, on a running Steam.
+    /// Covers Fishworks.NET beside Tugboat under FishNet's Multipass, on a running Steam.
     /// </summary>
     public class MultipassPlayTests : SteamPlayTests
     {
@@ -56,7 +56,7 @@ namespace Fishworks.Tests
         }
 
         /// <summary>
-        /// A ticket-checking server refuses the Tugboat client, which has no SteamID, and approves the Fishworks one.
+        /// A ticket-checking server refuses the Tugboat client, which has no SteamID, and approves the Fishworks.NET one.
         /// </summary>
         /// <returns>The coroutine driving the case.</returns>
         [UnityTest]

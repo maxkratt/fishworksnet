@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Fishworks.Samples.VoiceChat.Editor
+namespace Fishworks.NET.Samples.VoiceChat.Editor
 {
     /// <summary>
     /// Inspector for <see cref="VoiceChatPlayer"/>: where the voice plays, and what shows that the player is talking.

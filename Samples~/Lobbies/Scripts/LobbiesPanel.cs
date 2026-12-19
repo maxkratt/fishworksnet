@@ -6,11 +6,11 @@ using Steamworks;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Fishworks.Samples.Lobbies
+namespace Fishworks.NET.Samples.Lobbies
 {
     /// <summary>
     /// Finds the host through a Steam lobby: the host starts its server, creates a lobby and names itself the lobby's game server, and a
-    /// player who enters the lobby connects to that SteamID. The lobby only finds the host; the session runs over Fishworks.
+    /// player who enters the lobby connects to that SteamID. The lobby only finds the host; the session runs over Fishworks.NET.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -156,7 +156,7 @@ namespace Fishworks.Samples.Lobbies
         [Tooltip("Leaves the lobby, and stops hosting.")]
         private Button _leaveButton;
         /// <summary>
-        /// The NetworkManager's Fishworks transport.
+        /// The NetworkManager's Fishworks.NET transport.
         /// </summary>
         private FishworksTransport _transport;
         /// <summary>

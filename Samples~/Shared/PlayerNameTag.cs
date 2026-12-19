@@ -3,7 +3,7 @@ using FishNet.Object;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace Fishworks.Samples
+namespace Fishworks.NET.Samples
 {
     /// <summary>
     /// Shows the Steam name of the player who owns this object above it, with an icon over the name while <see cref="IsSpeaking"/> is set.

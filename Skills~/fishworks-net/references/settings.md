@@ -1,6 +1,6 @@
-# Fishworks settings
+# Fishworks.NET settings
 
-## FishworksTransport (`Fishworks`)
+## FishworksTransport (`Fishworks.NET`)
 
 Each serialized field has a script property of the same name without the underscore, except `_port`, `_maximumClients` and `_idleTimeoutSeconds`, which are read and set through FishNet's `GetPort`/`SetPort`, `GetMaximumClients`/`SetMaximumClients` and `GetTimeout`/`SetTimeout`. Addressing, the remote fields, the port, the bind address and the Game Server setting apply at the next start. Zero in a send setting or timeout keeps Steam's own value.
 
@@ -47,7 +47,7 @@ Code-only members:
 
 `None`, `ClientStopped`, `ServerStopped`, `Disconnected`, `Kicked`, `ServerFull`, `Refused`, `SendRefused`, `ConnectingTimedOut`, `TimedOut`, `SteamShutDown` and `ConnectionProblem`.
 
-## SteamTicketAuthenticator (`Fishworks`)
+## SteamTicketAuthenticator (`Fishworks.NET`)
 
 | Serialized field | Default | Meaning |
 | --- | --- | --- |

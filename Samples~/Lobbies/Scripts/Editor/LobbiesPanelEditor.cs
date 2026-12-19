@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Fishworks.Samples.Lobbies.Editor
+namespace Fishworks.NET.Samples.Lobbies.Editor
 {
     /// <summary>
     /// Inspector for <see cref="LobbiesPanel"/>: the scene objects it drives, the lobby's size, then the parts of the panel.

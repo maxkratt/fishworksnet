@@ -1,4 +1,4 @@
-# Fishworks
+# Fishworks.NET
 
 A Steam Networking Sockets transport for [FishNet](https://github.com/FirstGearGames/FishNet), built on [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET). Players host and join each other by SteamID through Valve's relay, dedicated servers run as Steam game servers behind a fake IP or on a public port, and two processes can dial each other by IPv4 or IPv6 address.
 
@@ -16,15 +16,15 @@ Coming from FishySteamworks? See [Moving from FishySteamworks](#moving-from-fish
 1. Import FishNet.
 2. In the Package Manager, **+ > Install package from git URL** (**Add package from git URL** in older editors), add:
    ```
-   https://github.com/maxkratt/fishworks.git
+   https://github.com/maxkratt/fishworks.net.git
    ```
-3. Add **FishNet > Transport > Fishworks** to your NetworkManager's GameObject and assign it to the TransportManager.
+3. Add **FishNet > Transport > Fishworks.NET** to your NetworkManager's GameObject and assign it to the TransportManager.
 4. If the project does not have Steamworks.NET, press **Add Steamworks.NET** on the transport's inspector, or add this git URL yourself:
    ```
    https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.165.0
    ```
 
-Fishworks finds Steamworks.NET by its package name, `com.rlabrecque.steamworks.net`, so it does not see a copy that sits under `Assets`. To install it without Git, copy the folder of that name from [its repository](https://github.com/rlabrecque/Steamworks.NET) into your project's `Packages` folder. Without the package, with `DISABLESTEAMWORKS` defined, or on a build target Steamworks.NET does not support, the component still loads, so your scenes keep it, and starting logs an error. The inspector shows which of these is the cause.
+Fishworks.NET finds Steamworks.NET by its package name, `com.rlabrecque.steamworks.net`, so it does not see a copy that sits under `Assets`. To install it without Git, copy the folder of that name from [its repository](https://github.com/rlabrecque/Steamworks.NET) into your project's `Packages` folder. Without the package, with `DISABLESTEAMWORKS` defined, or on a build target Steamworks.NET does not support, the component still loads, so your scenes keep it, and starting logs an error. The inspector shows which of these is the cause.
 
 Facepunch.Steamworks cannot share a project with Steamworks.NET, since both declare the `Steamworks` namespace.
 
@@ -201,7 +201,7 @@ Zero in a timeout or send setting keeps Steam's own value.
 
 The other Steam transports for FishNet, read from their source in December 2026:
 
-| | Fishworks | FishySteamworks 4.1.1 | FishyFacepunch 4.1.0 | FishPunch 1.0.2 |
+| | Fishworks.NET | FishySteamworks 4.1.1 | FishyFacepunch 4.1.0 | FishPunch 1.0.2 |
 | --- | --- | --- | --- | --- |
 | Steam library | Steamworks.NET | Steamworks.NET | Facepunch.Steamworks | Facepunch.Steamworks |
 | Join by SteamID | Yes | Yes | Yes | Yes |
@@ -225,7 +225,7 @@ The other Steam transports for FishNet, read from their source in December 2026:
 
 Measured on one machine between two Steam accounts, over Valve's relay, with the same traffic for each. The burst is 5,120 reliable broadcasts of 1 KiB sent in one tick, and each figure is one run. FishyFacepunch was not measured.
 
-| | Fishworks 0.5 | FishySteamworks 4.1.1 | FishPunch 1.0.1 |
+| | Fishworks.NET 0.5 | FishySteamworks 4.1.1 | FishPunch 1.0.1 |
 | --- | --- | --- | --- |
 | 5 MB burst at the default send rate | 21.2 s | Link closed | 21.2 s |
 | 5 MB burst at 1 MiB a second | 5.43 s | Link closed | 5.56 s |
@@ -242,11 +242,11 @@ Both sit on Steamworks.NET, so the code that starts Steam, your lobbies and the 
 
 The two do not talk to each other, since FishySteamworks adds a channel byte to each message. Update the server and every client together.
 
-1. Install Fishworks as [above](#install). If Steamworks.NET sits under `Assets`, remove that copy and add the package instead.
-2. On the NetworkManager, note FishySteamworks' settings, remove it, add **Fishworks**, and assign it to the TransportManager, or to Multipass.
+1. Install Fishworks.NET as [above](#install). If Steamworks.NET sits under `Assets`, remove that copy and add the package instead.
+2. On the NetworkManager, note FishySteamworks' settings, remove it, add **Fishworks.NET**, and assign it to the TransportManager, or to Multipass.
 3. Carry the settings over:
 
-   | FishySteamworks | Fishworks |
+   | FishySteamworks | Fishworks.NET |
    | --- | --- |
    | Peer To Peer on | **Addressing** Steam ID, the default |
    | Peer To Peer off | **Addressing** IP Address |
@@ -257,9 +257,9 @@ The two do not talk to each other, since FishySteamworks adds a channel byte to 
 
 4. Change the code that names the old type:
 
-   | FishySteamworks | Fishworks |
+   | FishySteamworks | Fishworks.NET |
    | --- | --- |
-   | `FishySteamworks.FishySteamworks` | `Fishworks.FishworksTransport` |
+   | `FishySteamworks.FishySteamworks` | `Fishworks.NET.FishworksTransport` |
    | `SetClientAddress(steamId)` | The same, or `RemoteSteamId` |
    | `LocalUserSteamID` | `SteamUser.GetSteamID().m_SteamID` |
    | `GetConnectionAddress(connectionId)` | The same, or `TryGetSteamId` for a number |
@@ -270,8 +270,8 @@ The two do not talk to each other, since FishySteamworks adds a channel byte to 
 What behaves differently:
 
 - Steam ID links stay on Valve's relay unless you turn **Relay Only** off. FishySteamworks leaves the choice to Steam.
-- FishySteamworks uses Steam's game server interface in dedicated server builds. Fishworks uses it when **Game Server** is on, in any build, so turn it on for your server.
-- Start the server before the client when hosting. FishySteamworks turns a running client into the host's own when the server starts; Fishworks leaves it on the server it joined.
+- FishySteamworks uses Steam's game server interface in dedicated server builds. Fishworks.NET uses it when **Game Server** is on, in any build, so turn it on for your server.
+- Start the server before the client when hosting. FishySteamworks turns a running client into the host's own when the server starts; Fishworks.NET leaves it on the server it joined.
 - A client can join by IP address, with the port in the address or from **Port**.
 - `SetMaximumClients` holds across a server start. In FishySteamworks 4.1.1 the inspector's value replaces it.
 - The host's own client has an ordinary connection id, not 32767. Use `IsLocalTransport` or FishNet's `IsLocalClient` to recognize it.
@@ -280,7 +280,7 @@ What behaves differently:
 
 ## Samples
 
-Import them from the Package Manager: select Fishworks, open **Samples**, and press **Import**. Each has its own README with steps to test it.
+Import them from the Package Manager: select Fishworks.NET, open **Samples**, and press **Import**. Each has its own README with steps to test it.
 
 | Sample | What it shows |
 | --- | --- |
@@ -297,14 +297,14 @@ The sample scenes' materials are made for URP.
 
 ## Agent skill
 
-`Skills~/fishworks` is a skill for AI coding agents that covers setup, addressing, lobbies, dedicated servers, identity and every setting. Copy the folder into your agent's skills folder.
+`Skills~/fishworks-net` is a skill for AI coding agents that covers setup, addressing, lobbies, dedicated servers, identity and every setting. Copy the folder into your agent's skills folder.
 
 ## Tests
 
 The tests show in the Test Runner when the package is listed under `testables` in `Packages/manifest.json`:
 
 ```json
-"testables": ["com.maxkratt.fishworks"]
+"testables": ["com.maxkratt.fishworks.net"]
 ```
 
 The play mode tests need Steam running and logged in, and are skipped without it. Every peer runs in one process on your one account, so remote clients join by IP address on the loopback. Joining by SteamID or fake IP needs two accounts, such as a Quick Start build run on each.

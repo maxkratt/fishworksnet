@@ -1,8 +1,8 @@
 # Shared
 
-Pieces every other Fishworks sample uses. Import it beside any of them.
+Pieces every other Fishworks.NET sample uses. Import it beside any of them.
 
-- `SteamBootstrap` initializes the user's Steam with `SteamAPI.Init` before any other sample component wakes. It starts relay network access, pumps callbacks on the main thread, and on quit stops FishNet before shutting Steam down. Steam outlives a scene load, so the next scene's bootstrap adopts it. `SteamShutdownStarted` is raised as the application exits, the last moment to leave a lobby or make any other Steam call. Fishworks never initializes Steam itself. `IsSteamAvailable` tells a script that may outlive Steam whether it can still be called.
+- `SteamBootstrap` initializes the user's Steam with `SteamAPI.Init` before any other sample component wakes. It starts relay network access, pumps callbacks on the main thread, and on quit stops FishNet before shutting Steam down. Steam outlives a scene load, so the next scene's bootstrap adopts it. `SteamShutdownStarted` is raised as the application exits, the last moment to leave a lobby or make any other Steam call. Fishworks.NET never initializes Steam itself. `IsSteamAvailable` tells a script that may outlive Steam whether it can still be called.
   With **Game Server** on it runs a Steam game server instead, for a dedicated server: it logs on anonymously, or with the login token in the file named by the `-gameservertokenfile` launch argument, and raises `GameServerLoggedOn` with the server's SteamID in `OwnSteamId`. Turn on the transport's own Game Server option with it.
 - `SteamProfiles` reads players' Steam names and small avatars, and raises `ProfileChanged` when Steam sends one it did not have yet.
 - `PlayerMover` walks a player's object with WASD or the arrow keys on the peer that owns it. It reads the Input System when that package is installed, otherwise the legacy Input Manager.

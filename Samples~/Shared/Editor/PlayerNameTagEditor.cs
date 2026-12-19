@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Fishworks.Samples.Editor
+namespace Fishworks.NET.Samples.Editor
 {
     /// <summary>
     /// Inspector for <see cref="PlayerNameTag"/>: how high above the object the name is shown, and its speaking icon.

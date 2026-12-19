@@ -16,7 +16,7 @@ The panel is Quick Start's, so this sample needs nothing but Shared.
 
 ## Requirements
 
-- FishNet 4.5.7 or later, Fishworks, Steamworks.NET, and the Shared sample imported beside this one.
+- FishNet 4.5.7 or later, Fishworks.NET, Steamworks.NET, and the Shared sample imported beside this one.
 - Steam running and logged in, and `steam_appid.txt` in the project folder (see the Shared sample's README).
 - A microphone, picked in Steam under Settings > Voice. Steam sends nothing while it hears only silence.
 - The materials are made for URP. In the built-in pipeline, give the ground and the capsule a material of your own.
@@ -25,7 +25,7 @@ The panel is Quick Start's, so this sample needs nothing but Shared.
 
 Steam does not connect two copies on one account by SteamID, so this takes two accounts.
 
-1. Open `Scenes/FishworksVoiceChat.unity`. If FishNet asks, let it set the NetworkManager's Spawnable Prefabs to DefaultPrefabObjects.
+1. Open `Scenes/FishworksNetVoiceChat.unity`. If FishNet asks, let it set the NetworkManager's Spawnable Prefabs to DefaultPrefabObjects.
 2. Build it, copy `steam_appid.txt` beside the executable, and run one copy on each Steam account.
 3. On the first, press **Host**, then **Copy my SteamID**.
 4. On the second, paste the SteamID into **Host's SteamID** and press **Join**.

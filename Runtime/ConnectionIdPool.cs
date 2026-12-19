@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     /// <summary>
     /// Hands out FishNet connection ids, holding a returned id back for a while before it is used again.

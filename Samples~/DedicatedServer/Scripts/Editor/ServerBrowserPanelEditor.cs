@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Fishworks.Samples.DedicatedServer.Editor
+namespace Fishworks.NET.Samples.DedicatedServer.Editor
 {
     /// <summary>
     /// Inspector for <see cref="ServerBrowserPanel"/>: the scene objects it drives, then the parts of the panel.

@@ -1,15 +1,15 @@
 using System;
 using System.Collections;
-using Fishworks.Editing;
+using Fishworks.NET.Editing;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace Fishworks.Tests
+namespace Fishworks.NET.Tests
 {
     /// <summary>
-    /// Covers the Fishworks inspectors.
+    /// Covers the Fishworks.NET inspectors.
     /// </summary>
     public class InspectorTests
     {

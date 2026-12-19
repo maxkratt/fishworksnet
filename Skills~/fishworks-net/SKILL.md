@@ -1,21 +1,21 @@
 ---
-name: fishworks
-description: Covers Fishworks, the FishNet transport for Steam Networking Sockets built on Steamworks.NET. Explains the FishworksTransport component, addressing (Steam ID through Valve's relay, IP Address dialled directly over IPv4 or IPv6, Fake IP for game servers), RemoteSteamId and RemoteAddress, relay only, the Game Server setting, who initializes, pumps and shuts down Steam (SteamAPI or GameServer), finding the host through a Steam lobby (CreateLobby, SetLobbyGameServer, GetLobbyGameServer, GameLobbyJoinRequested_t, +connect_lobby), dedicated servers listed in Steam's server browser with a fake address or a login token, LastDisconnectReason and DisconnectReason, SteamTicketAuthenticator, ShareSteamIdsEnabled and SharedSteamIds, ConnectingClientFilter, TryGetSteamId and TryGetConnectionId, send rate and send buffer settings, TryGetLinkStatus and SteamLinkStatus, simulated network conditions, the -port, -steamid and -address launch arguments, moving from FishySteamworks, the samples, and testing on App ID 480. Load it when a FishNet project uses Steamworks.NET, Fishworks or FishySteamworks, when code touches any of these names, when a Steam client cannot connect, or when someone asks how to join a friend, invite through Steam or run a Steam dedicated server with FishNet.
+name: fishworks-net
+description: Covers Fishworks.NET, the FishNet transport for Steam Networking Sockets built on Steamworks.NET. Explains the FishworksTransport component, addressing (Steam ID through Valve's relay, IP Address dialled directly over IPv4 or IPv6, Fake IP for game servers), RemoteSteamId and RemoteAddress, relay only, the Game Server setting, who initializes, pumps and shuts down Steam (SteamAPI or GameServer), finding the host through a Steam lobby (CreateLobby, SetLobbyGameServer, GetLobbyGameServer, GameLobbyJoinRequested_t, +connect_lobby), dedicated servers listed in Steam's server browser with a fake address or a login token, LastDisconnectReason and DisconnectReason, SteamTicketAuthenticator, ShareSteamIdsEnabled and SharedSteamIds, ConnectingClientFilter, TryGetSteamId and TryGetConnectionId, send rate and send buffer settings, TryGetLinkStatus and SteamLinkStatus, simulated network conditions, the -port, -steamid and -address launch arguments, moving from FishySteamworks, the samples, and testing on App ID 480. Load it when a FishNet project uses Steamworks.NET, Fishworks.NET or FishySteamworks, when code touches any of these names, when a Steam client cannot connect, or when someone asks how to join a friend, invite through Steam or run a Steam dedicated server with FishNet.
 ---
 
-# FishNet over Steam with Fishworks
+# FishNet over Steam with Fishworks.NET
 
-FishNet's own model (NetworkManager, ServerManager, ClientManager, authenticators, broadcasts, RPCs) is FishNet's. This skill covers what is specific to Steam through Fishworks and Steamworks.NET.
+FishNet's own model (NetworkManager, ServerManager, ClientManager, authenticators, broadcasts, RPCs) is FishNet's. This skill covers what is specific to Steam through Fishworks.NET and Steamworks.NET.
 
-Confirm any API against the package source (`Packages/com.maxkratt.fishworks/`, or `Library/PackageCache/` when installed by git URL) before using it.
+Confirm any API against the package source (`Packages/com.maxkratt.fishworks.net/`, or `Library/PackageCache/` when installed by git URL) before using it.
 
 ## Setup
 
 - FishNet 4.5.7 or later, Unity 2021.3 or later, and Steamworks.NET 2025.164.1 or 2025.165.0.
-- Add Steamworks.NET as a package: the **Add Steamworks.NET** button on the transport's inspector, or the git URL `https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.165.0`. Fishworks finds it by package name and does not see a copy under `Assets`.
+- Add Steamworks.NET as a package: the **Add Steamworks.NET** button on the transport's inspector, or the git URL `https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.165.0`. Fishworks.NET finds it by package name and does not see a copy under `Assets`.
 - Without Steamworks.NET, with `DISABLESTEAMWORKS` defined, or on an unsupported build target, the component still loads and a start logs an error.
 - Facepunch.Steamworks cannot share a project with Steamworks.NET: both declare the `Steamworks` namespace.
-- Add **FishNet > Transport > Fishworks** (`FishworksTransport`, namespace `Fishworks`) beside the NetworkManager and assign it to the TransportManager.
+- Add **FishNet > Transport > Fishworks.NET** (`FishworksTransport`, namespace `Fishworks.NET`) beside the NetworkManager and assign it to the TransportManager.
 - The transport never initializes, pumps or shuts down Steam. The game does: `SteamAPI.Init()` before the first start and `SteamAPI.RunCallbacks()` every frame, or `GameServer.Init(...)`, a logon and `GameServer.RunCallbacks()` on a dedicated server. The Shared sample's `SteamBootstrap` does all of this.
 - Call `SteamNetworkingUtils.InitRelayNetworkAccess()` right after init, so the first connection does not wait for relay access.
 - Shut Steam down only at quit: stop FishNet's client and server first, then `SteamAPI.Shutdown()` or `GameServer.Shutdown()`. Keep Steam up across scene loads.
@@ -40,10 +40,10 @@ Confirm any API against the package source (`Packages/com.maxkratt.fishworks/`, 
 
 ## Find the host through a lobby
 
-Fishworks ships no lobby code in its runtime; the lobby only tells a joiner which SteamID to dial.
+Fishworks.NET ships no lobby code in its runtime; the lobby only tells a joiner which SteamID to dial.
 
 1. The host starts its server and waits until it is started, then starts its own client and calls `SteamMatchmaking.CreateLobby(type, maximumMembers)`. On `LobbyCreated_t` it calls `SteamMatchmaking.SetLobbyGameServer(lobby, 0, 0, SteamUser.GetSteamID())`. In this order nobody dials a server that is not listening.
-2. A joiner enters the lobby with `SteamMatchmaking.JoinLobby`: from an invite or the friends list while the game runs (`GameLobbyJoinRequested_t`), or from `+connect_lobby <id>` when Steam launched the game to accept an invite. Read that from `Environment.GetCommandLineArgs()`; it is Steam's flag, not Fishworks'.
+2. A joiner enters the lobby with `SteamMatchmaking.JoinLobby`: from an invite or the friends list while the game runs (`GameLobbyJoinRequested_t`), or from `+connect_lobby <id>` when Steam launched the game to accept an invite. Read that from `Environment.GetCommandLineArgs()`; it is Steam's flag, not Fishworks.NET's.
 3. Once entered (`LobbyEnter_t`), the joiner reads `SteamMatchmaking.GetLobbyGameServer`. If none is set, it waits for `LobbyGameCreated_t`. A game server that is no longer the lobby's owner means the host left. Otherwise it sets `RemoteSteamId` and starts the client.
 4. On leaving, call `SteamMatchmaking.LeaveLobby` and stop the client. Leave the lobby too when the client stops, since the server went with the host.
 

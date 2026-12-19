@@ -6,7 +6,7 @@
 using Steamworks;
 #endif
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     /// <summary>
     /// Steam's live view of one link: its ping, its quality each way, its rates and what is still queued on it.

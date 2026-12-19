@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using Steamworks;
 using UnityEngine;
 
-namespace Fishworks.Samples
+namespace Fishworks.NET.Samples
 {
     /// <summary>
     /// Reads players' Steam names and small avatars, and tells when Steam sends one it did not have yet.

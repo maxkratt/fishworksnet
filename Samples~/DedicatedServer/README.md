@@ -4,20 +4,20 @@ A headless Steam game server with ticket authentication, listed in Steam's serve
 
 ## What it shows
 
-- `Scenes/FishworksDedicatedServer.unity`: `SteamBootstrap` and the Fishworks transport with their Game Server options on, the transport on Fake IP with ticket authentication, and `DedicatedServerListing`, which starts the server and lists its name, map, player limit and game tags through `SteamGameServer`. On Fake IP, the address Steam grants goes into the game tags, so a browsing client reads it from the server's entry. The panel shows the server's address with a copy button.
-- `Scenes/FishworksServerBrowser.unity`: `ServerBrowserPanel` lists this sample's servers from Steam's internet list or the local network, with name, map, players and ping, and joins one. An address can also be pasted. The transport is on Fake IP with ticket authentication. A client on Fake IP or IP Address dials an address the same way, so it joins both kinds of server.
+- `Scenes/FishworksNetDedicatedServer.unity`: `SteamBootstrap` and the Fishworks.NET transport with their Game Server options on, the transport on Fake IP with ticket authentication, and `DedicatedServerListing`, which starts the server and lists its name, map, player limit and game tags through `SteamGameServer`. On Fake IP, the address Steam grants goes into the game tags, so a browsing client reads it from the server's entry. The panel shows the server's address with a copy button.
+- `Scenes/FishworksNetServerBrowser.unity`: `ServerBrowserPanel` lists this sample's servers from Steam's internet list or the local network, with name, map, players and ping, and joins one. An address can also be pasted. The transport is on Fake IP with ticket authentication. A client on Fake IP or IP Address dials an address the same way, so it joins both kinds of server.
 
 ## Requirements
 
-- FishNet 4.5.7 or later, Fishworks, Steamworks.NET, and the Shared sample imported beside this one.
+- FishNet 4.5.7 or later, Fishworks.NET, Steamworks.NET, and the Shared sample imported beside this one.
 - `steam_appid.txt` in the project folder, and beside the executable of each build (see the Shared sample's README). The server reads its App ID from it and needs no Steam client. The browser needs Steam running and logged in.
 
 ## Testing
 
 `SteamBootstrap` starts either a game server or the user's Steam, so the server and the browser run as two processes. One machine and one Steam account are enough.
 
-1. Build `FishworksDedicatedServer.unity` alone, copy `steam_appid.txt` beside the executable, and run it, with `-batchmode -nographics` for a headless server. Its log shows the game server logging on and the fake address Steam granted.
-2. Open `FishworksServerBrowser.unity`, press Play and **Refresh internet**. Steam can take a minute or two to list a new server. Press **Join** beside it.
+1. Build `FishworksNetDedicatedServer.unity` alone, copy `steam_appid.txt` beside the executable, and run it, with `-batchmode -nographics` for a headless server. Its log shows the game server logging on and the fake address Steam granted.
+2. Open `FishworksNetServerBrowser.unity`, press Play and **Refresh internet**. Steam can take a minute or two to list a new server. Press **Join** beside it.
 3. Or run the server in a window, press the copy button beside its address, paste it into **Server address** in the browser, and press **Join address**.
 4. Stop the server. The client returns to the browser.
 
@@ -43,7 +43,7 @@ A machine often cannot reach its own public IP. To try IP Address on one machine
 The server logs on anonymously unless it is launched with a login token, which keeps its SteamID the same across runs. Make one for your game's App ID on Steam's [game server account page](https://steamcommunity.com/dev/managegameservers), save it in a text file that only the server can read, and launch with:
 
 ```
-FishworksDedicatedServer.exe -batchmode -nographics -gameservertokenfile C:\server\token.txt
+FishworksNetDedicatedServer.exe -batchmode -nographics -gameservertokenfile C:\server\token.txt
 ```
 
 The token is a secret. The bootstrap has no inspector field for it, because a scene is committed and shipped, and it takes a file rather than the token itself, because launch arguments show in the process list. When the file is missing or empty, the server does not start. When Steam refuses the token, the log says so and the server stays unlisted. Two servers cannot share one token.

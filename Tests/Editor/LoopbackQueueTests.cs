@@ -2,7 +2,7 @@ using System;
 using FishNet.Transporting;
 using NUnit.Framework;
 
-namespace Fishworks.Tests
+namespace Fishworks.NET.Tests
 {
     /// <summary>
     /// Covers the in-process queue between a host's own client and its server.

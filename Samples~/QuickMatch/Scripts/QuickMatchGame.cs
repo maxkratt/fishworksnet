@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-namespace Fishworks.Samples.QuickMatch
+namespace Fishworks.NET.Samples.QuickMatch
 {
     /// <summary>
     /// Starts the match in the game scene. The lobby's host starts the server and names itself the lobby's game server, and every other
@@ -56,7 +56,7 @@ namespace Fishworks.Samples.QuickMatch
         [Tooltip("The players in the match.")]
         private SampleList _playerList;
         /// <summary>
-        /// The NetworkManager's Fishworks transport.
+        /// The NetworkManager's Fishworks.NET transport.
         /// </summary>
         private FishworksTransport _transport;
         /// <summary>

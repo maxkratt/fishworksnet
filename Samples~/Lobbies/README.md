@@ -1,6 +1,6 @@
 # Lobbies
 
-Find the host through a Steam lobby. The host starts its server, creates a lobby, and names itself the lobby's game server. A player who enters the lobby connects to that SteamID. The lobby only finds the host; the session runs over Fishworks.
+Find the host through a Steam lobby. The host starts its server, creates a lobby, and names itself the lobby's game server. A player who enters the lobby connects to that SteamID. The lobby only finds the host; the session runs over Fishworks.NET.
 
 ## What it shows
 
@@ -13,14 +13,14 @@ Find the host through a Steam lobby. The host starts its server, creates a lobby
 
 ## Requirements
 
-- FishNet 4.5.7 or later, Fishworks, Steamworks.NET, and the Shared sample imported beside this one.
+- FishNet 4.5.7 or later, Fishworks.NET, Steamworks.NET, and the Shared sample imported beside this one.
 - Steam running and logged in, and `steam_appid.txt` in the project folder (see the Shared sample's README).
 
 ## Testing with two accounts
 
 Steam does not connect two copies on one account by SteamID, so this takes two accounts.
 
-1. Open `Scenes/FishworksLobbies.unity`, build it, copy `steam_appid.txt` beside the executable, and run one copy on each Steam account.
+1. Open `Scenes/FishworksNetLobbies.unity`, build it, copy `steam_appid.txt` beside the executable, and run one copy on each Steam account.
 2. On the first, pick a lobby type and press **Host lobby**.
 3. Join from the second in any of these ways:
    - **Invite friends** on the host, and accept in Steam. The invite dialog is part of the Steam overlay, so it opens only in a copy the overlay is attached to.

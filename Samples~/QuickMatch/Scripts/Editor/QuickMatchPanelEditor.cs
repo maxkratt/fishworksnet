@@ -3,7 +3,7 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 
-namespace Fishworks.Samples.QuickMatch.Editor
+namespace Fishworks.NET.Samples.QuickMatch.Editor
 {
     /// <summary>
     /// Inspector for <see cref="QuickMatchPanel"/>: its settings, the parts of the panel, and a button that adds the sample's scenes to the

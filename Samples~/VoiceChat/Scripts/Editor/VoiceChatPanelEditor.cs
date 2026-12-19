@@ -1,6 +1,6 @@
 using UnityEditor;
 
-namespace Fishworks.Samples.VoiceChat.Editor
+namespace Fishworks.NET.Samples.VoiceChat.Editor
 {
     /// <summary>
     /// Inspector for <see cref="VoiceChatPanel"/>: the scene objects it drives, then the parts of the panel.

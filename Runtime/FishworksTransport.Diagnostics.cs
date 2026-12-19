@@ -1,6 +1,6 @@
 using FishNet.Transporting;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     public partial class FishworksTransport
     {

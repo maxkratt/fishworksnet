@@ -1,13 +1,19 @@
 {
-    "name": "Fishworks.Samples.LobbyBrowser.Editor",
-    "rootNamespace": "Fishworks.Samples.LobbyBrowser.Editor",
+    "name": "Fishworks.NET.Samples.QuickMatch",
+    "rootNamespace": "Fishworks.NET.Samples.QuickMatch",
     "references": [
-        "Fishworks.Samples",
-        "Fishworks.Samples.LobbyBrowser",
+        "FishNet.Runtime",
+        "Fishworks.NET.Runtime",
+        "Fishworks.NET.Samples",
+        "com.rlabrecque.steamworks.net",
         "UnityEngine.UI"
     ],
     "includePlatforms": [
-        "Editor"
+        "Editor",
+        "LinuxStandalone64",
+        "macOSStandalone",
+        "WindowsStandalone32",
+        "WindowsStandalone64"
     ],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

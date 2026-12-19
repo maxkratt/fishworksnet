@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Fishworks
+namespace Fishworks.NET
 {
     /// <summary>
     /// How a client reaches the server, and how the server listens.

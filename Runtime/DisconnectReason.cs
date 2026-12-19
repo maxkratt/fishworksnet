@@ -1,7 +1,7 @@
-namespace Fishworks
+namespace Fishworks.NET
 {
     /// <summary>
-    /// Why a Fishworks link closed, as both ends of it report it.
+    /// Why a Fishworks.NET link closed, as both ends of it report it.
     /// </summary>
     /// <remarks>
     /// The side that closes a link sends its reason in Steam's application range of end reasons, so the other side reads the same value
