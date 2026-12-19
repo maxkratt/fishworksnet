@@ -1,5 +1,8 @@
 # Changelog
 
+## Fishworks.NET 0.19.1
+- The repository is at `https://github.com/maxkratt/fishworksnet`, and the inspector help buttons and package links point there. The 0.19.0 address, with a period in it, redirects to it.
+
 ## Fishworks.NET 0.19.0
 - The package is named Fishworks.NET. It was Fishworks up to 0.18.1, and the older entries below use the new name too.
 - The package ID is `com.maxkratt.fishworks.net` and the repository is `https://github.com/maxkratt/fishworks.net`. Remove `com.maxkratt.fishworks` and add the new git URL.

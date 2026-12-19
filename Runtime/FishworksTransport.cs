@@ -17,7 +17,7 @@ namespace Fishworks.NET
     /// </remarks>
     [DisallowMultipleComponent]
     [AddComponentMenu("FishNet/Transport/Fishworks.NET")]
-    [HelpURL("https://github.com/maxkratt/fishworks.net#settings")]
+    [HelpURL("https://github.com/maxkratt/fishworksnet#settings")]
     public partial class FishworksTransport : Transport
     {
         /// <inheritdoc/>

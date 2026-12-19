@@ -16,7 +16,7 @@ Coming from FishySteamworks? See [Moving from FishySteamworks](#moving-from-fish
 1. Import FishNet.
 2. In the Package Manager, **+ > Install package from git URL** (**Add package from git URL** in older editors), add:
    ```
-   https://github.com/maxkratt/fishworks.net.git
+   https://github.com/maxkratt/fishworksnet.git
    ```
 3. Add **FishNet > Transport > Fishworks.NET** to your NetworkManager's GameObject and assign it to the TransportManager.
 4. If the project does not have Steamworks.NET, press **Add Steamworks.NET** on the transport's inspector, or add this git URL yourself:
