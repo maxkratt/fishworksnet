@@ -1,6 +1,6 @@
 # Fishworks.NET
 
-A Steam Networking Sockets transport for [FishNet](https://github.com/FirstGearGames/FishNet), built on [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET). Players host and join each other by SteamID through Valve's relay, dedicated servers run as Steam game servers behind a fake IP or on a public port, and two processes can dial each other by IPv4 or IPv6 address.
+A Steam Networking Sockets transport for [FishNet](https://github.com/FirstGearGames/FishNet), built on [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET). It supports player hosting by SteamID through Valve's relay, dedicated servers on Steam's game server interface (by fake IP or public port), and direct IPv4 or IPv6 connections.
 
 Coming from FishySteamworks? See [Moving from FishySteamworks](#moving-from-fishysteamworks).
 
@@ -24,15 +24,15 @@ Coming from FishySteamworks? See [Moving from FishySteamworks](#moving-from-fish
    https://github.com/rlabrecque/Steamworks.NET.git?path=/com.rlabrecque.steamworks.net#2025.165.0
    ```
 
-Fishworks.NET finds Steamworks.NET by its package name, `com.rlabrecque.steamworks.net`, so it does not see a copy that sits under `Assets`. To install it without Git, copy the folder of that name from [its repository](https://github.com/rlabrecque/Steamworks.NET) into your project's `Packages` folder. Without the package, with `DISABLESTEAMWORKS` defined, or on a build target Steamworks.NET does not support, the component still loads, so your scenes keep it, and starting logs an error. The inspector shows which of these is the cause.
+Fishworks.NET finds Steamworks.NET by its package name, `com.rlabrecque.steamworks.net`, so a copy under `Assets` is not detected. To install it without Git, copy the folder of that name from [its repository](https://github.com/rlabrecque/Steamworks.NET) into your project's `Packages` folder. If the package is missing, `DISABLESTEAMWORKS` is defined, or Steamworks.NET does not support the build target, the component stays in your scenes but logs an error when started. The inspector shows the cause.
 
 Facepunch.Steamworks cannot share a project with Steamworks.NET, since both declare the `Steamworks` namespace.
 
 ## Steam
 
-The transport never initializes, pumps or shuts down Steam. Your game does: `SteamAPI.Init()` before the first start and `SteamAPI.RunCallbacks()` every frame, or `GameServer.Init(...)` and `GameServer.RunCallbacks()` on a dedicated server. The Shared sample's `SteamBootstrap` does all of this and can serve as a starting point.
+Your game has to initialize Steam, run its callbacks and shut it down; the transport does none of this. Call `SteamAPI.Init()` before the first start and `SteamAPI.RunCallbacks()` every frame, or `GameServer.Init(...)` and `GameServer.RunCallbacks()` on a dedicated server. See `SteamBootstrap` in the Shared sample for an example.
 
-| Shape | Addressing | Game Server | Steam the game initializes | The client sets |
+| Setup | Addressing | Game Server | Initialize | Client sets |
 | --- | --- | --- | --- | --- |
 | Player hosts, friends join | Steam ID (default) | Off | `SteamAPI` | **Remote Steam ID** |
 | Dedicated server behind Valve's relay | Fake IP | On | `GameServer` on the server | **Remote Address**, the server's fake address |
@@ -41,15 +41,15 @@ The transport never initializes, pumps or shuts down Steam. Your game does: `Ste
 
 **Game Server** on the transport runs the server on Steam's game server interface, which needs no Steam client on the machine. A client always uses the logged-in user's Steam. The game server has to log on, with `SteamGameServer.LogOnAnonymous()` or with a login token, which keeps its SteamID the same across runs. The Dedicated Server sample shows both.
 
-Steam ID addressing between two machines needs two Steam accounts. One account across two processes needs IP Address.
+Connecting two machines by Steam ID needs two Steam accounts. To connect two processes on the same account, use IP Address.
 
-A process's first connection can wait while Steam reaches its relay network. Call `SteamNetworkingUtils.InitRelayNetworkAccess()` right after `SteamAPI.Init` to have it ready before the player joins.
+The first connection can be delayed while Steam connects to its relay network. To avoid that, call `SteamNetworkingUtils.InitRelayNetworkAccess()` right after `SteamAPI.Init`.
 
-Shut Steam down only when the game quits: stop FishNet's client and server first, so their closes reach the other side while Steam can still send them, then call `SteamAPI.Shutdown()` or `GameServer.Shutdown()`. Otherwise the other side waits out its idle timeout. Keep Steam up across scene loads.
+Keep Steam initialized across scene loads and shut it down only when the game quits. Stop FishNet's client and server before calling `SteamAPI.Shutdown()` or `GameServer.Shutdown()`, or the other side will not be told and has to time out.
 
 ## Connecting
 
-Pick **Addressing** on the transport. Server and clients must agree.
+Set **Addressing** on the transport. The server and all clients must use the same mode.
 
 | Addressing | Server | Client sets |
 | --- | --- | --- |
@@ -71,21 +71,21 @@ transport.RemoteSteamId = hostSteamId;
 networkManager.ClientManager.StartConnection();
 ```
 
-FishNet's `SetClientAddress` sets `RemoteSteamId` by Steam ID, and `RemoteAddress` otherwise. Host names are not looked up.
+FishNet's `SetClientAddress` sets `RemoteSteamId` when **Addressing** is Steam ID, and `RemoteAddress` otherwise. Host names are not supported.
 
-A client started while this peer's server runs always joins that server, in process, with no Steam link. `IsLocalTransport` is true only for it, and stopping the server stops it.
+If the server is already running when you start the client, the client connects to it locally without using Steam. `IsLocalTransport` is true only for this client, and it stops when the server stops.
 
-**Relay Only**, on by default, carries Steam ID links over Valve's relay only, so no player learns another's IP address. Turn it off to let Steam connect players directly for a lower ping; whether it does also follows each player's own Steam setting. Fake IP links always use the relay, whatever this is set to. `SteamLinkStatus.IsRelayed` tells which route a link took.
+**Relay Only** is on by default and keeps Steam ID connections on Valve's relay, which hides players' IP addresses from each other. Turn it off to allow direct connections, which can lower ping; each player's Steam settings also affect this. Fake IP connections always use the relay. Check `SteamLinkStatus.IsRelayed` to see whether a connection is relayed.
 
-A Fake IP server's address arrives from Steam after the server starts, sometimes seconds later. Read it from `FakeAddress`, or listen for `FakeAddressChanged`, and advertise it through a lobby or the server browser. It clears when the server stops.
+Steam assigns the fake address after the server starts, which can take a few seconds. Read it from `FakeAddress` or subscribe to `FakeAddressChanged`, then share it through a lobby or the server browser. It is cleared when the server stops.
 
 ### Launch arguments
 
-`ApplyCommandLineArguments()` reads `-port`, `-steamid` and `-address` into the port, `RemoteSteamId` and `RemoteAddress`. Call it before starting. The transport never calls it itself, and no argument changes **Addressing**.
+`ApplyCommandLineArguments()` reads `-port`, `-steamid` and `-address` into the port, `RemoteSteamId` and `RemoteAddress`. You need to call it yourself, before starting. There is no argument for **Addressing**.
 
-### Why a connection closed
+### Disconnect reasons
 
-Every close carries a reason that both ends read. On the client, `LastDisconnectReason` is set before FishNet reports the client stopped:
+Both sides get a reason when a connection closes. On the client, `LastDisconnectReason` is set before FishNet reports the client as stopped:
 
 ```csharp
 private void OnClientConnectionState(ClientConnectionStateArgs clientConnectionStateArgs)
@@ -100,66 +100,66 @@ private void OnClientConnectionState(ClientConnectionStateArgs clientConnectionS
 | `ClientStopped` | The client left. |
 | `ServerStopped` | The server stopped. |
 | `Disconnected` | The server disconnected the client without kicking it. |
-| `Kicked` | FishNet's kick. `LastKickReason` holds its `KickReason`. |
+| `Kicked` | The client was kicked through FishNet. `LastKickReason` holds the `KickReason`. |
 | `ServerFull` | The server already held its maximum number of clients. |
 | `Refused` | `ConnectingClientFilter` or the ticket authenticator refused the client. |
 | `SendRefused` | Steam refused a reliable message, so the link was closed. |
 | `ConnectingTimedOut` | The link did not connect in time. |
-| `TimedOut` | The other side was silent for longer than the idle timeout. |
-| `SteamShutDown` | Steam was shut down under the link. |
-| `ConnectionProblem` | Steam ended the link for a reason of its own, given in `LastDisconnectText`. |
+| `TimedOut` | Nothing was received for longer than the idle timeout. |
+| `SteamShutDown` | Steam was shut down while connected. |
+| `ConnectionProblem` | Steam closed the link. `LastDisconnectText` has the details. |
 
-Under Multipass a kick reads as `Disconnected`, since FishNet's kick names Multipass's connection id there. A process that exits right after it stops may not get its close out, and the other side then reads `ConnectionProblem` or `TimedOut`.
+With Multipass, kicks show up as `Disconnected`, because FishNet passes Multipass's connection id with the kick. If a process exits right after stopping, the close message may not be sent, and the other side gets `ConnectionProblem` or `TimedOut`.
 
 ## Running a server
 
-### Who may join
+### Filtering clients
 
-`ConnectingClientFilter` is asked about each client before FishNet hears of it, with the SteamID Steam authenticated:
+`ConnectingClientFilter` is called with each client's authenticated SteamID before FishNet is told about the client. Return false to refuse it:
 
 ```csharp
 transport.ConnectingClientFilter = steamId => !bannedSteamIds.Contains(steamId);
 ```
 
-A refused client reads `Refused`. The host's own client is never asked, and a filter that throws refuses the client. A full server refuses before the filter is asked; clients still connecting and the host's own client count toward **Maximum Clients**.
+Refused clients get `Refused` as their disconnect reason. If the filter throws, the client is refused. The filter is not called for the host's own client, or when the server is full. Clients that are still connecting and the host's own client count toward **Maximum Clients**.
 
-On the server, `TryGetSteamId(connectionId, out ulong steamId)` and `TryGetConnectionId(steamId, out int connectionId)` look a client up either way, and `GetConnectionAddress` returns the SteamID64 as text. All three report the SteamID Steam authenticated, in every addressing mode.
+On the server, `TryGetSteamId(connectionId, out ulong steamId)` and `TryGetConnectionId(steamId, out int connectionId)` convert between connection ids and SteamIDs, and `GetConnectionAddress` returns the SteamID64 as a string. All three use the SteamID authenticated by Steam, in every addressing mode.
 
 ### Send rate and buffer
 
-A Steam ID link sends at **Minimum Send Rate** and does not climb from there toward the maximum, so the minimum decides how long a scene load or other large reliable data takes. At the default 256 KiB a second, 5 MB took 21.2 seconds over the relay, and at 1 MiB a second 5.4 seconds. A listen server pays the rate once per client from the host's upload. Raising it past what the connection carries makes things worse: on the machine tested, 4 MiB a second took 28.1 seconds and held unreliable messages up for 3 seconds.
+Steam ID connections send at **Minimum Send Rate** and do not speed up toward the maximum, so raise the minimum if scene loads or other large reliable sends are too slow. In testing over the relay, 5 MB took 21.2 seconds at the default 256 KiB/s and 5.4 seconds at 1 MiB/s. The rate is per client, so a player host needs enough upload for all of them. Setting it higher than the connection can handle is slower: at 4 MiB/s the same 5 MB took 28.1 seconds and delayed unreliable messages by 3 seconds.
 
-Reliable messages that would overfill **Send Buffer Size** wait in the transport until Steam has room. Unreliable ones are dropped. Reliable and unreliable messages ride separate Steam lanes, weighted 3 to 1 toward unreliable, so state keeps arriving during a large reliable send.
+When **Send Buffer Size** is full, reliable messages are queued in the transport until there is room and unreliable messages are dropped. Reliable and unreliable messages use separate Steam lanes, weighted 3 to 1 in favor of unreliable, so a large reliable send does not block state updates.
 
 ### Packet sizes
 
-The reliable MTU is 16 KiB and the unreliable one 1200 bytes. FishNet splits anything larger itself. FishNet sizes each connection's send bundles by the MTU, so a larger one costs memory for every client: with 250 clients connected, 16 KiB used 21.1 MB of managed memory, 64 KiB 70.2 MB and 256 KiB 267 MB.
+The MTU is 16 KiB for reliable messages and 1200 bytes for unreliable. FishNet splits anything larger. The reliable MTU is kept small because FishNet allocates send buffers of that size for each connection. With 250 clients, managed memory use was 21.1 MB at 16 KiB, 70.2 MB at 64 KiB and 267 MB at 256 KiB.
 
 ### Link status
 
-`TryGetLinkStatus(connectionId, out SteamLinkStatus)` on the server and `TryGetServerLinkStatus(out SteamLinkStatus)` on a client read Steam's ping, quality each way, rates, queued bytes and whether the link is relayed. Steamworks.NET allocates on each read, so read a few times a second rather than every frame. The host's own client has no Steam link and no status.
+`TryGetLinkStatus(connectionId, out SteamLinkStatus)` on the server and `TryGetServerLinkStatus(out SteamLinkStatus)` on a client return the ping, connection quality in both directions, send and receive rates, queued bytes and whether the link is relayed. Steamworks.NET allocates on every call, so avoid calling them every frame. They return false for the host's own client, since it does not use Steam.
 
-`GetPacketLoss` gives a client its own loss and the server the mean over its clients. `RefusedReliableSendCount`, `RefusedUnreliableSendCount`, `LargestReliablePacketBytes` and `LargestUnreliablePacketBytes` count for the lifetime of the component.
+`GetPacketLoss` returns the client's own packet loss, or the average across all clients on the server. `RefusedReliableSendCount`, `RefusedUnreliableSendCount`, `LargestReliablePacketBytes` and `LargestUnreliablePacketBytes` are tracked for the lifetime of the component.
 
 ### Simulated network conditions
 
-**Simulated Conditions** has Steam delay, jitter, lose, reorder and duplicate outgoing packets. Steam keeps these values for the whole process, so they reach every Steam link in it, not one client, and each side simulates only what it sends. The host's own client is unaffected. They stack with FishNet's `LatencySimulator` when both are on. Turning them off returns Steam's own defaults.
+**Simulated Conditions** adds latency, jitter, loss, reordering and duplication to outgoing packets using Steam's own simulation. The values apply to every Steam connection in the process and only to packets it sends, so enable it on both sides to affect both directions. The host's own client is unaffected. If FishNet's `LatencySimulator` is also on, the effects add up. Turning the setting off restores Steam's defaults.
 
 ## Identity
 
 ### Steam ticket authentication
 
-`SteamTicketAuthenticator` is a FishNet `Authenticator` that admits a client only once Steam confirms its auth session ticket belongs to the SteamID its link was authenticated as, and that the account owns the game. Add it beside the NetworkManager on the server and every client, or press **Add** under **Identity** on the transport's inspector. FishNet's ServerManager picks it up from the same GameObject, or assign it there.
+`SteamTicketAuthenticator` is a FishNet `Authenticator` that uses Steam auth session tickets to check that a client owns its SteamID and the game. Add it beside the NetworkManager on the server and every client, or press **Add** under **Identity** on the transport's inspector. FishNet's ServerManager finds it on the same GameObject; otherwise assign it there.
 
-- A client Steam does not approve within **Authentication Timeout Seconds** (15) is refused and reads `Refused`.
-- The host's own client is approved at once.
+- Clients that Steam does not approve within **Authentication Timeout Seconds** (15) are disconnected with `Refused`.
+- The host's own client is approved immediately.
 - If Steam later withdraws its approval, such as after a VAC ban, the server sends `SteamAuthRevokedBroadcast` with Steam's reason and kicks the client.
-- Steam allows one auth session per SteamID. A player who joins again before the server has seen the old link drop replaces it.
-- Under Multipass, a client of any other transport has no SteamID and is refused.
+- Steam allows one auth session per SteamID. If a player rejoins before the server notices the old connection dropped, the new connection replaces it.
+- With Multipass, clients on other transports are refused because they have no SteamID.
 
 ### Sharing SteamIDs
 
-Turn on **Share Steam IDs** on the server and every client, and the server tells every client the SteamID of every other client once FishNet authenticates it. Off, nothing is registered or sent.
+With **Share Steam IDs** on, the server sends each client's SteamID to all other clients after FishNet authenticates it. It has to be on for the server and every client.
 
 ```csharp
 SharedSteamIds sharedSteamIds = transport.SharedSteamIds;
@@ -171,11 +171,11 @@ if (sharedSteamIds.TryGetSteamId(networkObject.Owner, out ulong steamId))
 sharedSteamIds.SteamIdChanged += (clientId, steamId) => RefreshPlayerList();
 ```
 
-`TryGetClientId` and `TryGetConnection` look the other way. Clients learn SteamIDs only from the server, so a client cannot claim another player's.
+Use `TryGetClientId` and `TryGetConnection` to look up a client by SteamID. The SteamIDs always come from the server, so clients cannot fake them.
 
 ## Settings
 
-Settings apply at the next start unless noted. Those in the Advanced group apply to each link on its own, not to the whole process.
+Changes apply at the next start unless noted. Settings in the Advanced group are per connection.
 
 | Inspector | Property | Default | What it does |
 | --- | --- | --- | --- |
@@ -186,20 +186,20 @@ Settings apply at the next start unless noted. Those in the Advanced group apply
 | Bind Address | `BindAddress` | Empty | The local address an IP Address server listens on. |
 | Relay Only | `RelayOnlyEnabled` | On | Steam ID links use Valve's relay only. |
 | Game Server | `GameServerEnabled` | Off | Runs the server on Steam's game server interface. |
-| Maximum Clients | `GetMaximumClients`, `SetMaximumClients` | 250 | Applies at once to clients that arrive after it is set. |
-| Share Steam IDs | `ShareSteamIdsEnabled` | Off | Tells every client every other client's SteamID. Applies at once, but set it before starting. |
-| Connecting Timeout | `ConnectingTimeoutSeconds` | 10 s | How long a link may spend connecting. |
-| Idle Timeout | `GetTimeout`, `SetTimeout` | 15 s | How long a link may hear nothing before it drops. Applies at once to open links. |
-| Minimum Send Rate | `SendRateMinimumBytesPerSecond` | 256 KiB/s | The rate Steam never sends slower than. See [Send rate and buffer](#send-rate-and-buffer). |
-| Maximum Send Rate | `SendRateMaximumBytesPerSecond` | 4 MiB/s | The rate Steam never sends faster than. |
-| Send Buffer Size | `SendBufferSizeBytes` | 2 MiB | What Steam may hold queued per link. |
-| Simulated Conditions | `SimulatedConditionsEnabled` | Off | See [Simulated network conditions](#simulated-network-conditions). Applies at once while running. |
+| Maximum Clients | `GetMaximumClients`, `SetMaximumClients` | 250 | Applies immediately to new clients. |
+| Share Steam IDs | `ShareSteamIdsEnabled` | Off | Sends every client's SteamID to the other clients. Applies immediately, but should be set before starting. |
+| Connecting Timeout | `ConnectingTimeoutSeconds` | 10 s | Time allowed for a connection attempt. |
+| Idle Timeout | `GetTimeout`, `SetTimeout` | 15 s | Time without receiving anything before a connection is dropped. Applies immediately to open connections. |
+| Minimum Send Rate | `SendRateMinimumBytesPerSecond` | 256 KiB/s | Lowest rate Steam sends at. See [Send rate and buffer](#send-rate-and-buffer). |
+| Maximum Send Rate | `SendRateMaximumBytesPerSecond` | 4 MiB/s | Highest rate Steam sends at. |
+| Send Buffer Size | `SendBufferSizeBytes` | 2 MiB | Maximum data queued in Steam per connection. |
+| Simulated Conditions | `SimulatedConditionsEnabled` | Off | See [Simulated network conditions](#simulated-network-conditions). Applies immediately while running. |
 
-Zero in a timeout or send setting keeps Steam's own value.
+Set a timeout or send setting to 0 to use Steam's default.
 
 ## Comparison
 
-The other Steam transports for FishNet, read from their source in December 2026:
+Compared with the other Steam transports for FishNet, based on their source code in December 2026:
 
 | | Fishworks.NET | FishySteamworks 4.1.1 | FishyFacepunch 4.1.0 | FishPunch 1.0.2 |
 | --- | --- | --- | --- | --- |
@@ -223,7 +223,7 @@ The other Steam transports for FishNet, read from their source in December 2026:
 | `GetPacketLoss` | Client and server | Always 0 | Always 0 | Client |
 | Simulated conditions | Latency, jitter, loss, reordering, duplication | No | No | Latency, loss |
 
-Measured on one machine between two Steam accounts, over Valve's relay, with the same traffic for each. The burst is 5,120 reliable broadcasts of 1 KiB sent in one tick, and each figure is one run. FishyFacepunch was not measured.
+These were measured on one machine between two Steam accounts over Valve's relay, with the same traffic for each transport. The burst is 5,120 reliable broadcasts of 1 KiB sent in one tick. Each number is from a single run. FishyFacepunch was not measured.
 
 | | Fishworks.NET 0.5 | FishySteamworks 4.1.1 | FishPunch 1.0.1 |
 | --- | --- | --- | --- |
@@ -234,17 +234,17 @@ Measured on one machine between two Steam accounts, over Valve's relay, with the
 | Transport garbage, IL2CPP | None | 232 bytes per Steam message received, and 40 bytes a tick on the server | 232 bytes per Steam message received on the server |
 | Managed memory added by 250 clients | 21.1 MB | 1.05 GB | 21.2 MB |
 
-FishySteamworks lost the link because FishNet fills bundles up to its 1 MiB reliable MTU, Steam refuses any message over 512 KiB, and FishySteamworks closes the link on that refusal. FishPunch's server garbage goes away with its Per Connection Receive option, which was off here.
+FishySteamworks disconnected because its reliable MTU is 1 MiB, but Steam rejects messages over 512 KiB and FishySteamworks closes the connection when that happens. FishPunch does not allocate on the server with its Per Connection Receive option on; it was off in this test.
 
 ## Moving from FishySteamworks
 
-Both sit on Steamworks.NET, so the code that starts Steam, your lobbies and the rest of your Steamworks calls stay as they are.
+Both use Steamworks.NET, so your Steam initialization, lobbies and other Steamworks code do not need to change.
 
-The two do not talk to each other, since FishySteamworks adds a channel byte to each message. Update the server and every client together.
+The two transports are not compatible with each other, so update the server and all clients together.
 
-1. Install Fishworks.NET as [above](#install). If Steamworks.NET sits under `Assets`, remove that copy and add the package instead.
+1. Install Fishworks.NET as [above](#install). If Steamworks.NET is under `Assets`, remove that copy and add the package instead.
 2. On the NetworkManager, note FishySteamworks' settings, remove it, add **Fishworks.NET**, and assign it to the TransportManager, or to Multipass.
-3. Carry the settings over:
+3. Copy the settings:
 
    | FishySteamworks | Fishworks.NET |
    | --- | --- |
@@ -255,7 +255,7 @@ The two do not talk to each other, since FishySteamworks adds a channel byte to 
    | Port, 7770 | **Port**, 27015. Set it to 7770 if your firewall rules name that port. |
    | Maximum Clients, 9001 | **Maximum Clients**, 250 |
 
-4. Change the code that names the old type:
+4. Update code that uses the old type:
 
    | FishySteamworks | Fishworks.NET |
    | --- | --- |
@@ -267,16 +267,16 @@ The two do not talk to each other, since FishySteamworks adds a channel byte to 
 
 5. Delete the `FishySteamworks` folder, in `Assets/FishNet/Plugins` by default, once nothing refers to it.
 
-What behaves differently:
+Differences in behavior:
 
-- Steam ID links stay on Valve's relay unless you turn **Relay Only** off. FishySteamworks leaves the choice to Steam.
+- Steam ID connections always use Valve's relay unless you turn **Relay Only** off. FishySteamworks lets Steam decide.
 - FishySteamworks uses Steam's game server interface in dedicated server builds. Fishworks.NET uses it when **Game Server** is on, in any build, so turn it on for your server.
-- Start the server before the client when hosting. FishySteamworks turns a running client into the host's own when the server starts; Fishworks.NET leaves it on the server it joined.
+- Start the server before the client when hosting. If a client is already running when the server starts, FishySteamworks makes it the host's client; Fishworks.NET leaves it connected to the server it joined.
 - A client can join by IP address, with the port in the address or from **Port**.
-- `SetMaximumClients` holds across a server start. In FishySteamworks 4.1.1 the inspector's value replaces it.
-- The host's own client has an ordinary connection id, not 32767. Use `IsLocalTransport` or FishNet's `IsLocalClient` to recognize it.
-- A kicked or disconnected client still receives what was sent to it first, and reads why from `LastDisconnectReason`.
-- Reliable data waits for room in Steam's send buffer instead of being dropped or closing the link. By Steam ID it leaves at **Minimum Send Rate**.
+- `SetMaximumClients` is kept when the server starts. FishySteamworks 4.1.1 overwrites it with the inspector value.
+- The host's own client has a normal connection id instead of 32767. Use `IsLocalTransport` or FishNet's `IsLocalClient` to recognize it.
+- Kicked or disconnected clients still receive data sent before the kick, and can check `LastDisconnectReason`.
+- When Steam's send buffer is full, reliable data is queued instead of being dropped or closing the connection. Steam ID connections send at **Minimum Send Rate**.
 
 ## Samples
 
@@ -284,13 +284,13 @@ Import them from the Package Manager: select Fishworks.NET, open **Samples**, an
 
 | Sample | What it shows |
 | --- | --- |
-| **Shared** | The Steam bootstrap, panel pieces, name tags and player mover every other sample uses. Import it beside them. |
+| **Shared** | Steam bootstrap, UI, name tags and player movement used by the other samples. Required by all of them. |
 | **Quick Start** | Host or join by SteamID and walk a capsule around, with Steam names and ticket authentication. |
 | **Lobbies** | Find the host through a Steam lobby, by invite, friend or lobby ID. |
 | **Lobby Browser** | Search public lobbies by distance, with an estimated ping for each. |
 | **Dedicated Server** | Run a headless game server by fake IP or real IP, list it in Steam's server browser, and join it from there. |
-| **Voice Chat** | Push to talk over Steam voice, with a speaking icon over the name of whoever talks. |
-| **Ban List** | Kick, ban or blacklist players by SteamID, and refuse them before FishNet hears of them. |
+| **Voice Chat** | Push to talk over Steam voice, with a speaking icon above the player's name. |
+| **Ban List** | Kick, ban or blacklist players by SteamID, and refuse banned players before they reach FishNet. |
 | **Quick Match** | One button that fills a Steam lobby and starts the match in a game scene. |
 
 The sample scenes' materials are made for URP.
@@ -301,13 +301,13 @@ The sample scenes' materials are made for URP.
 
 ## Tests
 
-The tests show in the Test Runner when the package is listed under `testables` in `Packages/manifest.json`:
+To see the tests in the Test Runner, add the package to `testables` in `Packages/manifest.json`:
 
 ```json
 "testables": ["com.maxkratt.fishworks.net"]
 ```
 
-The play mode tests need Steam running and logged in, and are skipped without it. Every peer runs in one process on your one account, so remote clients join by IP address on the loopback. Joining by SteamID or fake IP needs two accounts, such as a Quick Start build run on each.
+The play mode tests are skipped unless Steam is running and logged in. They run on a single account, so clients connect by IP address over loopback. Joining by SteamID or fake IP has to be tested with two accounts, for example with a Quick Start build on each.
 
 ## Licence
 
