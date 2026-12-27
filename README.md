@@ -195,45 +195,6 @@ Changes apply at the next start unless noted. Settings in the Advanced group are
 
 Set a timeout or send setting to 0 to use Steam's default.
 
-## Comparison
-
-Compared with the other Steam transports for FishNet, based on their source code in December 2026:
-
-| | Fishworks.NET | FishySteamworks 4.1.1 | FishyFacepunch 4.1.0 | FishPunch 1.0.2 |
-| --- | --- | --- | --- | --- |
-| Steam library | Steamworks.NET | Steamworks.NET | Facepunch.Steamworks | Facepunch.Steamworks |
-| Join by SteamID | Yes | Yes | Yes | Yes |
-| Join by IP address | IPv4 and IPv6 | No: the client reads the address as a SteamID | Only to a dedicated server build | IPv4 and IPv6 |
-| Fake IP | Yes | No | No | Yes |
-| Relay only | Setting, on by default | No | No | No |
-| Game server interface | Setting | Dedicated server builds only | No setting | Whichever Steam the game initialized |
-| Reliable MTU | 16,384 bytes | 1,048,576 bytes | 1,048,576 bytes | 16,383 bytes |
-| Header per message | None | 1 byte | 1 byte | 1 byte |
-| Server receive | One call for all clients | One call per client | One call for all clients | One call for all clients, or one per client |
-| Send | One call per tick, written into Steam's own buffers | One call per message | One call per message | One call per message |
-| Reliable data past Steam's send buffer | Waits | Dropped and logged | Dropped and logged | Waits |
-| Separate reliable and unreliable lanes | Yes | No | No | Yes |
-| Why a client was dropped | Reason, kick reason and text | No | No | No |
-| Refuse a client by SteamID before FishNet | Yes | No | No | Yes |
-| Steam ticket authenticator | Yes | No | No | Yes |
-| Timeouts | Connecting and idle, idle also on open links | Not settable | Connecting only | Connecting and idle, at the next start |
-| Send rate and buffer | Per link | No | No | Whole process |
-| `GetPacketLoss` | Client and server | Always 0 | Always 0 | Client |
-| Simulated conditions | Latency, jitter, loss, reordering, duplication | No | No | Latency, loss |
-
-These were measured on one machine between two Steam accounts over Valve's relay, with the same traffic for each transport. The burst is 5,120 reliable broadcasts of 1 KiB sent in one tick. Each number is from a single run. FishyFacepunch was not measured.
-
-| | Fishworks.NET 0.5 | FishySteamworks 4.1.1 | FishPunch 1.0.1 |
-| --- | --- | --- | --- |
-| 5 MB burst at the default send rate | 21.2 s | Link closed | 21.2 s |
-| 5 MB burst at 1 MiB a second | 5.43 s | Link closed | 5.56 s |
-| One 5 MB broadcast at 1 MiB a second | 5.39 s | Link closed | 5.59 s |
-| Transport garbage, Mono | None | 40 bytes a tick on the server | None |
-| Transport garbage, IL2CPP | None | 232 bytes per Steam message received, and 40 bytes a tick on the server | 232 bytes per Steam message received on the server |
-| Managed memory added by 250 clients | 21.1 MB | 1.05 GB | 21.2 MB |
-
-FishySteamworks disconnected because its reliable MTU is 1 MiB, but Steam rejects messages over 512 KiB and FishySteamworks closes the connection when that happens. FishPunch does not allocate on the server with its Per Connection Receive option on; it was off in this test.
-
 ## Samples
 
 Import them from the Package Manager: select Fishworks.NET, open **Samples**, and press **Import**. Each has its own README with steps to test it.
