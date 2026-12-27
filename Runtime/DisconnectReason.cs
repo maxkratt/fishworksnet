@@ -54,7 +54,7 @@ namespace Fishworks.NET
         /// </summary>
         SteamShutDown = 10,
         /// <summary>
-        /// Steam ended the link for a reason of its own, such as a relay or certificate problem; the reason text carries Steam's.
+        /// Steam closed the link, for example because of a relay or certificate problem. The reason text has the details.
         /// </summary>
         ConnectionProblem = 11
     }

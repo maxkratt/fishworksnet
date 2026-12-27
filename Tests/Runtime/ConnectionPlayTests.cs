@@ -254,7 +254,7 @@ namespace Fishworks.NET.Tests
         }
 
         /// <summary>
-        /// A client the filter turns away reads that it was refused, and FishNet's server never hears of it.
+        /// A client the filter turns away reads that it was refused, and FishNet's server is never told about it.
         /// </summary>
         /// <returns>The coroutine driving the case.</returns>
         [UnityTest]

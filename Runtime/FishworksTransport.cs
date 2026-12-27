@@ -45,10 +45,10 @@ namespace Fishworks.NET
         /// Decides whether the server accepts a client asking to connect.
         /// </summary>
         /// <param name="steamId">The client's SteamID64, as Steam authenticated its link.</param>
-        /// <returns><see langword="true"/> to accept the client; <see langword="false"/> refuses it before FishNet hears of it.</returns>
+        /// <returns><see langword="true"/> to accept the client; <see langword="false"/> refuses it before FishNet is told about it.</returns>
         public delegate bool ConnectingClientFilterHandler(ulong steamId);
         /// <summary>
-        /// Asked on the server, before FishNet hears of a client, whether to accept it: a ban list, a friends-only server or an allow list.
+        /// Asked on the server, before FishNet is told about a client, whether to accept it: a ban list, a friends-only server or an allow list.
         /// </summary>
         /// <remarks>
         /// <see langword="null"/> accepts every client the server has room for; a full server refuses before the filter is asked. The host's
@@ -296,7 +296,7 @@ namespace Fishworks.NET
         /// The most clients the server holds at once, counting those still connecting.
         /// </summary>
         [SerializeField]
-        [Tooltip("The most clients the server accepts at once. A full server refuses a client before FishNet hears of it.")]
+        [Tooltip("The most clients the server accepts at once. A full server refuses a client before FishNet is told about it.")]
         private int _maximumClients = 250;
         /// <summary>
         /// How long a link may spend connecting before Steam gives up, in seconds, or zero for Steam's own value.
@@ -396,7 +396,7 @@ namespace Fishworks.NET
         public override int GetMaximumClients() => _maximumClients;
 
         /// <summary>
-        /// Sets the most clients the server holds at once, counting those still connecting; a full server refuses a client before FishNet hears of it.
+        /// Sets the most clients the server holds at once, counting those still connecting; a full server refuses a client before FishNet is told about it.
         /// </summary>
         /// <param name="value">The limit, at least 1.</param>
         /// <remarks>Applied to clients arriving after the call; clients already admitted stay.</remarks>

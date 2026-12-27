@@ -1,7 +1,7 @@
 {
   "name": "com.maxkratt.fishworks.net",
   "displayName": "Fishworks.NET",
-  "version": "0.19.1",
+  "version": "0.19.2",
   "unity": "2021.3",
   "description": "A Steam Networking Sockets transport for FishNet, built on Steamworks.NET. Requires FishNet 4.5.7 or later and Steamworks.NET 2025.164.1 or 2025.165.0.",
   "license": "MIT",
@@ -45,17 +45,17 @@
     },
     {
       "displayName": "Voice Chat",
-      "description": "Push to talk over Steam voice, with a speaking icon over the name of whoever talks.",
+      "description": "Push to talk over Steam voice, with a speaking icon above the player's name.",
       "path": "Samples~/VoiceChat"
     },
     {
       "displayName": "Ban List",
-      "description": "Kick, ban or blacklist players by SteamID, and refuse them before FishNet hears of them.",
+      "description": "Kick, ban or blacklist players by SteamID, and refuse banned players before they reach FishNet.",
       "path": "Samples~/BanList"
     },
     {
       "displayName": "Quick Match",
-      "description": "One Find Match button: search Steam lobbies farther and farther out, fill one, and start the match in a game scene.",
+      "description": "One Find Match button: search Steam lobbies at increasing distances, fill one, and start the match in a game scene.",
       "path": "Samples~/QuickMatch"
     }
   ],

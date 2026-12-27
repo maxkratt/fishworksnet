@@ -519,7 +519,7 @@ namespace Fishworks.NET
         /// </remarks>
         private void BeginPeerCloseWait()
         {
-            // Set before FishNet hears of the stop, so a handler that restarts or stops the client again ends the wait first.
+            // Set before FishNet is told about the stop, so a handler that restarts or stops the client again ends the wait first.
             _isAwaitingPeerClose = true;
             _peerCloseDeadlineTimestamp = Stopwatch.GetTimestamp() + PeerCloseWaitMilliseconds * Stopwatch.Frequency / 1000;
             _isDialHeld = false;

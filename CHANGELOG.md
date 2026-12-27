@@ -1,5 +1,8 @@
 # Changelog
 
+## Fishworks.NET 0.19.2
+- Reworded the README, three sample descriptions in the Package Manager, the **Maximum Clients** tooltip and some API docs. Nothing behaves differently.
+
 ## Fishworks.NET 0.19.1
 - The repository is at `https://github.com/maxkratt/fishworksnet`, and the inspector help buttons and package links point there. The 0.19.0 address, with a period in it, redirects to it.
 

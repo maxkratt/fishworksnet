@@ -1063,7 +1063,7 @@ namespace Fishworks.NET
         /// <param name="steamConnection">The Steam connection carrying it.</param>
         /// <param name="steamId">Who it is, as Steam authenticated it.</param>
         /// <returns><see langword="true"/> when the client was given a connection id.</returns>
-        /// <remarks>Every map is filled before FishNet hears of the client, because FishNet may send to it from inside that call.</remarks>
+        /// <remarks>Every map is filled before FishNet is told about the client, because FishNet may send to it from inside that call.</remarks>
         private bool TryAdmitClient(HSteamNetConnection steamConnection, ulong steamId)
         {
             int connectionId = _idPool.Rent();

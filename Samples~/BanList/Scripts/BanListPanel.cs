@@ -15,7 +15,7 @@ namespace Fishworks.NET.Samples.BanList
     /// <remarks>
     /// <para>
     /// A ban lasts until the host stops. The blacklist is a text file with a SteamID on each line, read again whenever hosting starts. Both
-    /// are checked by <see cref="FishworksTransport.ConnectingClientFilter"/>, which refuses a client before FishNet hears of it.
+    /// are checked by <see cref="FishworksTransport.ConnectingClientFilter"/>, which refuses a client before FishNet is told about it.
     /// </para>
     /// <para>
     /// The panel is a canvas in the scene. This script listens to its buttons, and redraws it when FishNet, the transport or Steam

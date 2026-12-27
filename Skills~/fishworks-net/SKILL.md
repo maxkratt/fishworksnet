@@ -68,7 +68,7 @@ On the client, `LastDisconnectReason` (`DisconnectReason`), `LastKickReason` and
 - On the server, `TryGetSteamId(connectionId, out ulong steamId)`, `TryGetConnectionId(steamId, out int connectionId)` and `GetConnectionAddress(connectionId)` give the SteamID Steam authenticated. The host's own client reports the host's SteamID. Never let a client report its own SteamID.
 - `SteamTicketAuthenticator` (a FishNet `Authenticator`) admits a client only once Steam validates its auth session ticket against the link's SteamID and the account owns the game. Put it beside the NetworkManager on every peer. A client with no verdict within `AuthenticationTimeoutSeconds` (15) is refused, the host's own client is approved at once, and a verdict withdrawn later (such as a VAC ban) sends `SteamAuthRevokedBroadcast` and kicks the client. Under Multipass, a client of any other transport is refused.
 - `ShareSteamIdsEnabled` (Share Steam IDs, off by default, set the same on every peer) tells every client every other client's SteamID once FishNet authenticates it. Read `transport.SharedSteamIds`: `TryGetSteamId(connection or clientId, out ulong)`, `TryGetClientId`, `TryGetConnection`, `SteamIds`, and `SteamIdChanged` (`int clientId, ulong steamId`; `0` when the client left). The IDs arrive after the client joins, so subscribe as well as read.
-- `ConnectingClientFilter`, a `bool (ulong steamId)`, refuses a client before FishNet hears of it. One that throws refuses. The host's own client is never asked. A full server refuses first.
+- `ConnectingClientFilter`, a `bool (ulong steamId)`, refuses a client before FishNet is told about it. One that throws refuses. The host's own client is never asked. A full server refuses first.
 
 ## Behaviour worth knowing
 

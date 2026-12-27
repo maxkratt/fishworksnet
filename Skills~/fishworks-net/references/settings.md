@@ -13,7 +13,7 @@ Each serialized field has a script property of the same name without the undersc
 | `_bindAddress` | empty (every interface) | The local IPv4 or IPv6 address, or `localhost`, an IP Address server listens on |
 | `_relayOnlyEnabled` | `true` | Steam ID links use Valve's relay only, so no player learns another's IP address. Applies to links opened after it is set |
 | `_gameServerEnabled` | `false` | The server runs on Steam's game server interface (`GameServer.Init`). The client always uses the user's |
-| `_maximumClients` | `250` | A full server refuses before FishNet hears of the client. Clients still connecting and the host's own client count |
+| `_maximumClients` | `250` | A full server refuses before FishNet is told about the client. Clients still connecting and the host's own client count |
 | `_shareSteamIdsEnabled` | `false` | The server tells every client every other client's SteamID, read from `SharedSteamIds`. Off registers and sends nothing. Set it the same on every peer |
 | `_connectingTimeoutSeconds` | `10` | How long a link may spend connecting. Applies to links opened after it is set |
 | `_idleTimeoutSeconds` | `15` | How long a peer waits without hearing from the other side. `SetTimeout` also reaches open links |
