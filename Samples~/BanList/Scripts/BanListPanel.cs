@@ -22,6 +22,7 @@ namespace Fishworks.NET.Samples.BanList
     /// reports a change.
     /// </para>
     /// </remarks>
+    [HelpURL("https://github.com/maxkratt/fishworksnet/blob/master/Samples~/BanList/README.md")]
     public class BanListPanel : MonoBehaviour
     {
         /// <summary>

@@ -24,6 +24,7 @@ namespace Fishworks.NET.Samples.DedicatedServer
     /// The panel is a canvas in the scene, which a headless server never draws. This script redraws it when FishNet or Steam reports a change.
     /// </para>
     /// </remarks>
+    [HelpURL("https://github.com/maxkratt/fishworksnet/blob/master/Samples~/DedicatedServer/README.md")]
     public class DedicatedServerListing : MonoBehaviour
     {
         /// <summary>

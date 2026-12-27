@@ -8,6 +8,7 @@ namespace Fishworks.NET.Samples
     /// <summary>
     /// One row of a <see cref="SampleList"/>: an avatar, one or more labels, a badge and one or more buttons.
     /// </summary>
+    [HelpURL("https://github.com/maxkratt/fishworksnet/blob/master/Samples~/Shared/README.md")]
     public class SampleListRow : MonoBehaviour
     {
         /// <summary>

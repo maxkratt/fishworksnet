@@ -20,6 +20,7 @@ namespace Fishworks.NET.Samples.VoiceChat
     /// reports a change.
     /// </para>
     /// </remarks>
+    [HelpURL("https://github.com/maxkratt/fishworksnet/blob/master/Samples~/VoiceChat/README.md")]
     public class VoiceChatPanel : MonoBehaviour
     {
         /// <summary>

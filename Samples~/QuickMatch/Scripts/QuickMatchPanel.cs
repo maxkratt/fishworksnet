@@ -20,6 +20,7 @@ namespace Fishworks.NET.Samples.QuickMatch
     /// The panel is a canvas in the scene. This script listens to its buttons, and redraws it as Steam answers.
     /// </para>
     /// </remarks>
+    [HelpURL("https://github.com/maxkratt/fishworksnet/blob/master/Samples~/QuickMatch/README.md")]
     public class QuickMatchPanel : MonoBehaviour
     {
         /// <summary>

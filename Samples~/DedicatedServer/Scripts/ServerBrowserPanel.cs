@@ -22,6 +22,7 @@ namespace Fishworks.NET.Samples.DedicatedServer
     /// The panel is a canvas in the scene. This script listens to its buttons, and redraws it when FishNet or Steam reports a change.
     /// </para>
     /// </remarks>
+    [HelpURL("https://github.com/maxkratt/fishworksnet/blob/master/Samples~/DedicatedServer/README.md")]
     public class ServerBrowserPanel : MonoBehaviour
     {
         /// <summary>

@@ -14,6 +14,7 @@ namespace Fishworks.NET.Samples
     /// Every other peer follows the motion a NetworkTransform beside it replicates, which must let its owner move it (client
     /// authoritative). It reads the Input System when the package is installed, otherwise the legacy Input Manager.
     /// </remarks>
+    [HelpURL("https://github.com/maxkratt/fishworksnet/blob/master/Samples~/Shared/README.md")]
     public class PlayerMover : NetworkBehaviour
     {
         /// <summary>

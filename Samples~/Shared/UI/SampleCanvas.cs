@@ -14,6 +14,7 @@ namespace Fishworks.NET.Samples
     /// package, so the sample scenes ship their EventSystem without a module and this adds the one that fits.
     /// </remarks>
     [DisallowMultipleComponent]
+    [HelpURL("https://github.com/maxkratt/fishworksnet/blob/master/Samples~/Shared/README.md")]
     public class SampleCanvas : MonoBehaviour
     {
         /// <summary>

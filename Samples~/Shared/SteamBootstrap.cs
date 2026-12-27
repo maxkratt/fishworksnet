@@ -25,6 +25,7 @@ namespace Fishworks.NET.Samples
     /// </remarks>
     [DefaultExecutionOrder(-1000)]
     [DisallowMultipleComponent]
+    [HelpURL("https://github.com/maxkratt/fishworksnet#steam")]
     public class SteamBootstrap : MonoBehaviour
     {
         /// <summary>

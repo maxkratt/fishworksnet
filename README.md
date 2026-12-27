@@ -2,8 +2,6 @@
 
 A Steam Networking Sockets transport for [FishNet](https://github.com/FirstGearGames/FishNet), built on [Steamworks.NET](https://github.com/rlabrecque/Steamworks.NET). It supports player hosting by SteamID through Valve's relay, dedicated servers on Steam's game server interface (by fake IP or public port), and direct IPv4 or IPv6 connections.
 
-Coming from FishySteamworks? See [Moving from FishySteamworks](#moving-from-fishysteamworks).
-
 ## Requirements
 
 - Unity 2021.3 or later, building for Windows, Linux or macOS.
@@ -235,48 +233,6 @@ These were measured on one machine between two Steam accounts over Valve's relay
 | Managed memory added by 250 clients | 21.1 MB | 1.05 GB | 21.2 MB |
 
 FishySteamworks disconnected because its reliable MTU is 1 MiB, but Steam rejects messages over 512 KiB and FishySteamworks closes the connection when that happens. FishPunch does not allocate on the server with its Per Connection Receive option on; it was off in this test.
-
-## Moving from FishySteamworks
-
-Both use Steamworks.NET, so your Steam initialization, lobbies and other Steamworks code do not need to change.
-
-The two transports are not compatible with each other, so update the server and all clients together.
-
-1. Install Fishworks.NET as [above](#install). If Steamworks.NET is under `Assets`, remove that copy and add the package instead.
-2. On the NetworkManager, note FishySteamworks' settings, remove it, add **Fishworks.NET**, and assign it to the TransportManager, or to Multipass.
-3. Copy the settings:
-
-   | FishySteamworks | Fishworks.NET |
-   | --- | --- |
-   | Peer To Peer on | **Addressing** Steam ID, the default |
-   | Peer To Peer off | **Addressing** IP Address |
-   | Client Address | **Remote Steam ID**, or **Remote Address** by IP Address |
-   | Server Bind Address | **Bind Address** |
-   | Port, 7770 | **Port**, 27015. Set it to 7770 if your firewall rules name that port. |
-   | Maximum Clients, 9001 | **Maximum Clients**, 250 |
-
-4. Update code that uses the old type:
-
-   | FishySteamworks | Fishworks.NET |
-   | --- | --- |
-   | `FishySteamworks.FishySteamworks` | `Fishworks.NET.FishworksTransport` |
-   | `SetClientAddress(steamId)` | The same, or `RemoteSteamId` |
-   | `LocalUserSteamID` | `SteamUser.GetSteamID().m_SteamID` |
-   | `GetConnectionAddress(connectionId)` | The same, or `TryGetSteamId` for a number |
-   | `IsNetworkAccessAvailable()` | No counterpart: a start without Steam logs an error and returns false |
-
-5. Delete the `FishySteamworks` folder, in `Assets/FishNet/Plugins` by default, once nothing refers to it.
-
-Differences in behavior:
-
-- Steam ID connections always use Valve's relay unless you turn **Relay Only** off. FishySteamworks lets Steam decide.
-- FishySteamworks uses Steam's game server interface in dedicated server builds. Fishworks.NET uses it when **Game Server** is on, in any build, so turn it on for your server.
-- Start the server before the client when hosting. If a client is already running when the server starts, FishySteamworks makes it the host's client; Fishworks.NET leaves it connected to the server it joined.
-- A client can join by IP address, with the port in the address or from **Port**.
-- `SetMaximumClients` is kept when the server starts. FishySteamworks 4.1.1 overwrites it with the inspector value.
-- The host's own client has a normal connection id instead of 32767. Use `IsLocalTransport` or FishNet's `IsLocalClient` to recognize it.
-- Kicked or disconnected clients still receive data sent before the kick, and can check `LastDisconnectReason`.
-- When Steam's send buffer is full, reliable data is queued instead of being dropped or closing the connection. Steam ID connections send at **Minimum Send Rate**.
 
 ## Samples
 

@@ -23,6 +23,7 @@ namespace Fishworks.NET.Samples.QuickMatch
     /// fresh one.
     /// </para>
     /// </remarks>
+    [HelpURL("https://github.com/maxkratt/fishworksnet/blob/master/Samples~/QuickMatch/README.md")]
     public class QuickMatchGame : MonoBehaviour
     {
         /// <summary>

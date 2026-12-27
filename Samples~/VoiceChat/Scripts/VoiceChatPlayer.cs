@@ -22,6 +22,7 @@ namespace Fishworks.NET.Samples.VoiceChat
     /// The key is read from the Input System when the package is installed, otherwise from the legacy Input Manager.
     /// </para>
     /// </remarks>
+    [HelpURL("https://github.com/maxkratt/fishworksnet/blob/master/Samples~/VoiceChat/README.md")]
     public class VoiceChatPlayer : NetworkBehaviour
     {
         /// <summary>

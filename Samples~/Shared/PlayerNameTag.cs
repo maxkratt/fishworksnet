@@ -18,6 +18,7 @@ namespace Fishworks.NET.Samples
     /// dedicated server makes none.
     /// </para>
     /// </remarks>
+    [HelpURL("https://github.com/maxkratt/fishworksnet/blob/master/Samples~/Shared/README.md")]
     public class PlayerNameTag : NetworkBehaviour
     {
         /// <summary>

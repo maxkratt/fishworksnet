@@ -20,6 +20,7 @@ namespace Fishworks.NET.Samples.QuickStart
     /// reports a change.
     /// </para>
     /// </remarks>
+    [HelpURL("https://github.com/maxkratt/fishworksnet/blob/master/Samples~/QuickStart/README.md")]
     public class QuickStartPanel : MonoBehaviour
     {
         /// <summary>

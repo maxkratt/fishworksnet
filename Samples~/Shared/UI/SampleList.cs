@@ -8,6 +8,7 @@ namespace Fishworks.NET.Samples
     /// A framed list with a header line and a scroll view of rows, copied from a hidden template row. It grows with its rows up to its
     /// visible row count, then scrolls.
     /// </summary>
+    [HelpURL("https://github.com/maxkratt/fishworksnet/blob/master/Samples~/Shared/README.md")]
     public class SampleList : MonoBehaviour
     {
         /// <summary>
